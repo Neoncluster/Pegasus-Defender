@@ -1,0 +1,5 @@
+normal : 120 frames match state and full screen pixels; ship/laser shadow matches PCG.
+crowded : 120 frames match state and full screen pixels; ship/laser shadow matches PCG.
+explosions : 120 frames match state and full screen pixels; ship/laser shadow matches PCG.
+rescue : 120 frames match state and full screen pixels; ship/laser shadow matches PCG.
+Re-entry: dedicated PCG glyphs and shadow reset successfully.

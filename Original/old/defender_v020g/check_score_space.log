@@ -1,0 +1,5 @@
+Decimal scoring and carry through six digits, register preservation: PASS
+Laser scoring 150/150/250 and no repeated kill award: PASS
+Smart bomb scores each killed craft once: PASS
+Catch +500, safe delivery +500, safe low fall +250, fatal fall 0; ground pickup cannot farm points: PASS
+Last-human transition, pending/active Lander mutation, Bomber retained, blank world and radar terrain, next wave space mode, new game reset: PASS

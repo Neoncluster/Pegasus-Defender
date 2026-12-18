@@ -1,0 +1,4 @@
+Previous overlay cells retained through simulation: 166 references in 32 updates; cache and screen records consistent.
+Cockpit, final Thrust 2 and restored Thrust 3: PASS.
+128 low-flight, ground overlap, laser and cache-integrity updates: PASS.
+15 nearby Landers plus scheduled Bombers stress: frames with allocation failures, failed requests, peak occupancy: (0, 0, 43)

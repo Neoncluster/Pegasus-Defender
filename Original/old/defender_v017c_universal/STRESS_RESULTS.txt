@@ -1,0 +1,1 @@
+240 all-18-enemy stress updates: lowest stack $BDEC; first byte after program $B8FD; peak overlay 45; failed allocation requests 278. No unexpected final-frame pixels.

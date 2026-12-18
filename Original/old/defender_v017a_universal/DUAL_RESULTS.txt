@@ -1,0 +1,4 @@
+Both directions: two simultaneous beams, staggered starts by 2/3 updates, 32 pixels/update, release drains both: PASS
+8 independent slot collisions, both directions and world seam; other beam survives: PASS
+Opposite directions, reversals, vertical movement and bottom boundary: PASS
+Death clears both beam slots: PASS

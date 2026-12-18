@@ -1,0 +1,1 @@
+96 crowded and reversal updates: scratch writes have no other screen references, sprite shadow matches at commit, scratch restored: {'terrain': 6352, 'sprite': 16398, 'commits': 2288}

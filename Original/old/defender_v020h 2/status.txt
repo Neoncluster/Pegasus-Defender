@@ -1,0 +1,5 @@
+V0.20g targeted reruns:
+check_v020e.py 0
+check_v020f.py 0
+check_summary.py 0
+Other check logs inherited from V0.20f.

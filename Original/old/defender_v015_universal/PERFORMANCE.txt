@@ -1,0 +1,5 @@
+idle 7705 81
+thrust 11011 177
+fire 11967 177
+vertical 7764 89
+crowded 15228 301

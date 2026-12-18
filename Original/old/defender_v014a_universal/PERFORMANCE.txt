@@ -1,0 +1,8 @@
+Instruction-count benchmark: fresh boot for each scenario, 32 updates, mean
+of updates 9 through 32. Identical key input for each version. Counts include
+software delay and are NOT 6809 cycle counts or MAME FPS.
+Scenario                 V0.14     V0.14a    Reduction
+No keys                  10198      7709     24.4%
+Continuous L thrust      12153      9751     19.8%
+The reduced software delay removes 1024 loop instructions per update;
+remaining savings come from the routine optimisations (and resulting state).

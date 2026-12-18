@@ -1,0 +1,3 @@
+74784 exhaustive flight states: world position, fraction, input priority and stack PASS
+6 mirrored tap/hold/rapid-toggle sequences at three camera positions: PASS
+192 full keyboard-driven gameplay updates; pixel oracle, overlay capacity and stack PASS; allocation-limited updates 0

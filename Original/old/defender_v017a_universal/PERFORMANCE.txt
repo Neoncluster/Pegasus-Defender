@@ -1,0 +1,6 @@
+Scenario | V0.17 instructions PCG writes | V0.17a instructions PCG writes
+idle 5921 46	idle 5956 46
+thrust 8533 181	thrust 8573 181
+fire 9126 181	fire 10022 182
+vertical 5991 56	vertical 6027 56
+crowded 10942 242	crowded 11885 243

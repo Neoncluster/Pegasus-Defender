@@ -1,0 +1,4 @@
+normal Counter({'max': 11, 'missframes': 0})
+crowded Counter({'max': 44, 'cap': 16, 'missframes': 4})
+lowflight Counter({'max': 11, 'missframes': 0})
+explosions Counter({'cap': 3371, 'max': 44, 'missframes': 13})

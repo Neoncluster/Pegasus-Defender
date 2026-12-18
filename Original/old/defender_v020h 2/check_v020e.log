@@ -1,0 +1,3 @@
+42 collision slots: both explosions, normal points once, correct Pod splitting, no collateral kills: PASS
+Mutant wraparound, abducted human release, respawn immunity: PASS
+Ten native 3x8 humanoids, identical to gameplay pixel pattern: PASS

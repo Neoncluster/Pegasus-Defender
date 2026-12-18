@@ -1,0 +1,2812 @@
+; Defender graphics test V0.14; direct Pegasus hardware, based on supplied SI source.
+        ORG $9000
+        SETDP $90
+        JMP >START
+XP:
+        FCB $A0
+YP:
+        FCB $64
+FACE:
+        FCB $00
+KEYS:
+        FCB $00
+PHASE:
+        FCB $00
+XORIG:
+        FCB $00
+SHIFT:
+        FCB $00
+VSHIFT:
+        FCB $00
+ROWCNT:
+        FCB $00
+COLCNT:
+        FCB $00
+SCAN:
+        FCB $00
+S0:
+        FCB $00
+S1:
+        FCB $00
+S2:
+        FCB $00
+S3:
+        FCB $00
+OLDVALID:
+        FCB $00
+VEL:
+        FCB $00
+FRAC:
+        FCB $00
+CAM:
+        FCB $00,$00
+LASTCAM:
+        FCB $FF
+TCODE:
+        FCB $00
+TCOUNT:
+        FCB $00
+OLD:
+        FCB $00,$00
+NEW:
+        FCB $00,$00
+PTR:
+        FCB $00,$00
+EXTPTR:
+        FCB $00,$00
+BUFFPTR:
+        FCB $00,$00
+CELL:
+        FCB $00,$00
+LASOLD:
+        FCB $00,$00
+LASCOL:
+        FCB $00
+LASY:
+        FCB $00
+LASDIR:
+        FCB $00
+LASACTIVE:
+        FCB $00
+LASCOUNT:
+        FCB $00
+CARRY:
+        FCB $00
+HID:
+        FCB $00
+HX:
+        FCB $00,$00
+HSHIFT:
+        FCB $00
+HROW:
+        FCB $00
+HCODE:
+        FCB $00
+HYOFF:
+        FCB $00
+TSTART:
+        FCB $00
+TEND:
+        FCB $00
+EX:
+        FCB $00,$28
+EY:
+        FCB $30
+EDIR:
+        FCB $00
+EWAIT:
+        FCB $00
+EOLD:
+        FCB $00,$00
+ESX:
+        FCB $00
+EROW:
+        FCB $00,$00
+ETARGET:
+        FCB $00
+EABDUCT:
+        FCB $00
+H1LOST:
+        FCB $00
+H2LOST:
+        FCB $00
+ETX:
+        FCB $00,$00
+ETY:
+        FCB $00
+BAGE:
+        FCB $00
+BXWORLD:
+        FCB $00,$00
+BYCENTER:
+        FCB $00
+BXCOUNT:
+        FCB $00
+BXLEFT:
+        FCB $00
+BXX:
+        FCB $00
+BYY:
+        FCB $00
+BXCODE:
+        FCB $00
+BXMASK:
+        FCB $00
+BXPTR:
+        FCB $00,$00
+BXCELL:
+        FCB $00,$00
+H1X:
+        FCB $00,$70
+H2X:
+        FCB $04,$B0
+FALLID:
+        FCB $00
+FX:
+        FCB $00,$00
+FY:
+        FCB $00
+ARMED:
+        FCB $00
+RESCUES:
+        FCB $00
+SAFEID:
+        FCB $00
+DROPY:
+        FCB $00
+EMUT:
+        FCB $00
+MDX:
+        FCB $00,$00
+FOLD:
+        FCB $00,$00
+EDGE:
+        FCB $00
+TSHIFT:
+        FCB $00
+TBLOCK:
+        FCB $00
+HPOS:
+        FCB $00,$00
+VISIBLEEN:
+        FCB $00
+HSX:
+        FCB $00
+RCAM:
+        FCB $00,$00
+RTDEST:
+        FCB $00,$00
+RRBUF:
+        FCB $00,$00
+RROLD:
+        FCB $00,$00
+RRCELL:
+        FCB $00,$00
+RRNEXT:
+        FCB $00,$00
+TVIRT:
+        FCB $00
+TPHYS:
+        FCB $00
+TEVICT:
+        FCB $00
+RRY:
+        FCB $00
+RRX:
+        FCB $00
+RRMASK:
+        FCB $00
+RRCODE:
+        FCB $00
+RRDIRTY:
+        FCB $00
+TMISS:
+        FCB $00
+H3X:
+        FCB $02,$30
+H4X:
+        FCB $06,$E0
+H3LOST:
+        FCB $00
+H4LOST:
+        FCB $00
+EINDEX:
+        FCB $00
+OVY:
+        FCB $00,$00
+OVMISS:
+        FCB $00
+HTMP:
+        FCB $00
+HTRY:
+        FCB $00
+TARGTMP:
+        FCB $00
+START:
+        LDA #$90
+        TFR A,DP
+        LDS #$BDFF
+        LDA #$00
+        STA $E601
+        STA $E603
+        LDA #$FF
+        STA $E600
+        LDA #$0F
+        STA $E602
+        LDA #$04
+        STA $E601
+        STA $E603
+        LDA #$02
+        STA $E602
+        LDA #$A0
+        STA <XP
+        LDA #$64
+        STA <YP
+        LDA #$00
+        STA <FACE
+        LDA #$00
+        STA <PHASE
+        LDA #$00
+        STA <OLDVALID
+        LDA #$00
+        STA <VEL
+        LDA #$00
+        STA <FRAC
+        LDD #$0000
+        STD <CAM
+        LDA #$FF
+        STA <LASTCAM
+        LDA #$00
+        STA <LASACTIVE
+        LDA #$00
+        STA <CARRY
+        LDD #$0028
+        STD <EX
+        LDA #$30
+        STA <EY
+        LDA #$00
+        STA <EDIR
+        LDA #$00
+        STA <EWAIT
+        LDA #$00
+        STA <ETARGET
+        LDA #$00
+        STA <EABDUCT
+        LDA #$00
+        STA <H1LOST
+        LDA #$00
+        STA <H2LOST
+        CLR <LASOLD
+        CLR <LASOLD+1
+        LDX #$0000
+        STX <EOLD
+        LDX #$BE00
+        LDA #$20
+CLEAR:
+        STA ,X+
+        CMPX #$C000
+        BNE CLEAR
+        LDB #$00
+BLANK:
+        TFR B,A
+        COMA
+        STA $E600
+        LDA #$FF
+        STA $E200
+        INCB
+        CMPB #$10
+        BNE BLANK
+        LDD #$0070
+        STD <H1X
+        LDD #$04B0
+        STD <H2X
+        LDA #$00
+        STA <FALLID
+        LDD #$0000
+        STD <FX
+        LDA #$00
+        STA <FY
+        LDA #$00
+        STA <ARMED
+        LDA #$00
+        STA <RESCUES
+        LDA #$00
+        STA <SAFEID
+        LDA #$00
+        STA <DROPY
+        LDA #$00
+        STA <EMUT
+        LDD #$0000
+        STD <MDX
+        LDX #$0000
+        STX <FOLD
+        CLR <BAGE
+        CLR <BXCOUNT
+        JSR >TERRINIT
+        JSR >RADARINIT
+        JSR >MULTIINIT
+MAIN:
+        JSR >BXERASE
+        CLR <OVMISS
+        JSR >READKEYS
+        JSR >MOVE
+        JSR >ALLFSTEP
+        JSR >PICKUP
+        JSR >LASERASE
+        JSR >ALLSTEP
+        JSR >RENDER
+        JSR >LASER
+        JSR >HUMANS
+        JSR >ALLDRAW
+        JSR >ALLBURST
+        JSR >RADARTICK
+        INC <PHASE
+        JSR >DELAY
+        BRA MAIN
+READKEYS:
+        CLRB
+        LDA #$FD
+        STA $E600
+        LDA #$02
+        STA $E602
+        LDA $E602
+        BITA #$40
+        BNE K0
+        ORB #$11
+K0:
+        LDA #$FE
+        STA $E600
+        LDA #$02
+        STA $E602
+        LDA $E602
+        BITA #$40
+        BNE K1
+        ORB #$12
+K1:
+        LDA #$DF
+        STA $E600
+        LDA #$0A
+        STA $E602
+        LDA $E602
+        BITA #$20
+        BNE K2
+        ORB #$04
+K2:
+        LDA #$BF
+        STA $E600
+        LDA #$0A
+        STA $E602
+        LDA $E602
+        BITA #$20
+        BNE K3
+        ORB #$08
+K3:
+        LDA #$BF
+        STA $E600
+        LDA #$02
+        STA $E602
+        LDA $E602
+        BITA #$10
+        BNE K4
+        ORB #$20
+K4:
+        STB <KEYS
+        RTS
+MOVE:
+        LDA <KEYS
+        BITA #$01
+        BEQ FACE1
+        CLR <FACE
+FACE1:
+        LDA <KEYS
+        BITA #$02
+        BEQ VERT
+        LDA #$01
+        STA <FACE
+VERT:
+        LDA <KEYS
+        BITA #$04
+        BEQ V0
+        LDA <YP
+        SUBA #$04
+        CMPA #$20
+        BHS VSTORE0
+        LDA #$20
+VSTORE0:
+        STA <YP
+V0:
+        LDA <KEYS
+        BITA #$08
+        BEQ V1
+        LDA <YP
+        ADDA #$04
+        CMPA #$FA
+        BLS VSTORE1
+        LDA #$FA
+VSTORE1:
+        STA <YP
+V1:
+        TST <FACE
+        BNE ANCHR
+        LDB #$A0
+        BRA ANCH
+ANCHR:
+        LDB #$50
+ANCH:
+        CMPB <XP
+        BEQ ACCEL
+        BLO ANCHDEC
+        INC <XP
+        INC <XP
+        BRA ACCEL
+ANCHDEC:
+        DEC <XP
+        DEC <XP
+ACCEL:
+        LDA <KEYS
+        BITA #$10
+        BEQ DRAG
+        TST <FACE
+        BNE ACCR
+        LDA <VEL
+        CMPA #$F0
+        BEQ CAMSTEP
+        DEC <VEL
+        BRA CAMSTEP
+ACCR:
+        LDA <VEL
+        CMPA #$10
+        BEQ CAMSTEP
+        INC <VEL
+        BRA CAMSTEP
+DRAG:
+        LDA <PHASE
+        BITA #$03
+        BNE CAMSTEP
+        LDA <VEL
+        BEQ CAMSTEP
+        BMI DRAGNEG
+        DEC <VEL
+        BRA CAMSTEP
+DRAGNEG:
+        INC <VEL
+CAMSTEP:
+        LDA <VEL
+        ADDA <FRAC
+        PSHS A
+        ANDA #$03
+        STA <FRAC
+        PULS A
+        ASRA
+        ASRA
+        TFR A,B
+        SEX
+        ADDD <CAM
+        ANDA #$07
+        STD <CAM
+        RTS
+TERRINIT:
+        LDX #TERRGLYPHS
+        LDY #$BE00
+        LDA #$21
+        STA <TCODE
+TINIT0:
+        LDA <TCODE
+        STA ,Y
+        JSR >TUPLOAD
+        INC <TCODE
+        LDA <TCODE
+        CMPA #$60
+        BNE TINIT0
+        LDA #$20
+        STA ,Y
+        RTS
+TUPLOAD:
+        LDA ,X+
+        TFR A,B
+        ANDA #$0F
+        INCA
+        STA <TEND
+        LSRB
+        LSRB
+        LSRB
+        LSRB
+        STB <TSTART
+        ADDB <TEND
+        STB <TEND
+        CLRB
+TINIT1:
+        TFR B,A
+        COMA
+        STA $E600
+        CLRA
+        CMPB <TSTART
+        BLO TINITPUT
+        CMPB <TEND
+        BHS TINITPUT
+        LDA ,X+
+TINITPUT:
+        COMA
+        STA $2400,Y
+        INCB
+        CMPB #$10
+        BNE TINIT1
+        LDA #$FF
+        STA $E600
+        RTS
+TERRDRAW:
+        LDD <CAM
+        CMPD <RCAM
+        BEQ TCOPY
+        STD <RCAM
+        JSR >TERRPLAN
+TCOPY:
+        LDX #TSCREEN
+        LDY #$BFC0
+        LDB #$40
+TCOPYLOOP:
+        LDA ,X+
+        STA ,Y+
+        DECB
+        BNE TCOPYLOOP
+        RTS
+TERRPLAN:
+        CLR <TMISS
+        LDD <CAM
+        ANDB #$07
+        STB <TSHIFT
+        LDD <CAM
+        LSRA
+        RORB
+        LSRA
+        RORB
+        LSRA
+        RORB
+        STB <TBLOCK
+        LDX #TGRID0
+        LDY #WORLDBLOCKS
+        CLRA
+        LDB <TBLOCK
+        LEAY D,Y
+TDLOOP0:
+        LDA ,Y+
+        ADDA <TSHIFT
+        ANDA #$7F
+        PSHS Y
+        LDY #TERRMAP0
+        LDA A,Y
+        STA ,X
+        LDY #TVMAP
+        LDA A,Y
+        STA 64,X
+        BNE THIT0
+        INC <TMISS
+THIT0:
+        PULS Y
+        LEAX 1,X
+        CMPX #TGRID1
+        BNE TDLOOP0
+        LDX #TGRID1
+        LDY #WORLDBLOCKS
+        CLRA
+        LDB <TBLOCK
+        LEAY D,Y
+TDLOOP1:
+        LDA ,Y+
+        ADDA <TSHIFT
+        ANDA #$7F
+        PSHS Y
+        LDY #TERRMAP1
+        LDA A,Y
+        STA ,X
+        LDY #TVMAP
+        LDA A,Y
+        STA 64,X
+        BNE THIT1
+        INC <TMISS
+THIT1:
+        PULS Y
+        LEAX 1,X
+        CMPX #TGRID2
+        BNE TDLOOP1
+        TST <TMISS
+        BNE TMISSPLAN
+        RTS
+TMISSPLAN:
+        LDX #TNEED
+        LDB #$80
+        CLRA
+TNCLR:
+        STA ,X+
+        DECB
+        BNE TNCLR
+        LDX #TGRID0
+        LDY #TNEED
+        LDB #$01
+TNMARK:
+        LDA ,X+
+        STB A,Y
+        CMPX #TGRID2
+        BNE TNMARK
+        LDX #$BFC0
+        LDY #TRMAP
+        LDB #$01
+TPIN:
+        LDA ,X+
+        CMPA #$21
+        BLO TPNEXT
+        CMPA #$60
+        BHS TPNEXT
+        LDA A,Y
+        PSHS X
+        LDX #TNEED
+        STB A,X
+        PULS X
+TPNEXT:
+        CMPX #$C000
+        BNE TPIN
+        LDX #TGRID0
+        STX <RTDEST
+TRESOLVE:
+        LDX <RTDEST
+        LDA ,X
+        STA <TVIRT
+        LDX #TVMAP
+        LDA A,X
+        BNE TFOUND
+        JSR >TALLOC
+TFOUND:
+        LDX <RTDEST
+        STA 64,X
+        LEAX 1,X
+        STX <RTDEST
+        CMPX #TGRID2
+        BNE TRESOLVE
+        RTS
+TALLOC:
+TASLOT:
+        LDA <TEVICT
+        ADDA #$01
+        CMPA #$60
+        BLO TAWRAP
+        LDA #$21
+TAWRAP:
+        STA <TEVICT
+        LDX #TRMAP
+        LDA A,X
+        LDX #TNEED
+        LDB A,X
+        BNE TASLOT
+        LDX #TVMAP
+        CLRB
+        STB A,X
+        LDA <TVIRT
+        LDB <TEVICT
+        STB A,X
+        LDX #TRMAP
+        STA B,X
+        SUBA #$21
+        LDB #$02
+        MUL
+        LDX #TERRINDEX
+        LDD D,X
+        ADDD #TERRGLYPHS
+        TFR D,X
+        LDY <RTDEST
+        LEAY TGRIDDELTA,Y
+        LDA <TEVICT
+        STA ,Y
+        JSR >TUPLOAD
+        LDA <TEVICT
+        RTS
+RAWUPLOAD:
+        CLRB
+RAWLOOP:
+        TFR B,A
+        COMA
+        STA $E600
+        LDA ,Y+
+        COMA
+        STA $2400,X
+        INCB
+        CMPB #$10
+        BNE RAWLOOP
+        LDA #$FF
+        STA $E600
+        RTS
+RADARINIT:
+        LDX #TVMAP
+        CLRB
+RCINIT:
+        TFR B,A
+        ANDA #$7F
+        CMPA #$20
+        BLO RCZERO
+        CMPA #$60
+        BLO RCPUT
+RCZERO:
+        CLRA
+RCPUT:
+        STA ,X+
+        STA 127,X
+        INCB
+        BNE RCINIT
+        LDD #$FFFF
+        STD <RCAM
+        LDA #$20
+        STA <TEVICT
+        LDX #RADOLD
+        LDA #$FF
+        CLRB
+ROINIT:
+        STA ,X+
+        DECB
+        BNE ROINIT
+        RTS
+RADARTICK:
+        LDA <PHASE
+        BITA #$03
+        BEQ RADAR
+        RTS
+RADAR:
+        LDX #RADBASE
+        LDY #RADBUF
+RBASELOOP:
+        LDD ,X++
+        STD ,Y++
+        CMPX #RADBUF
+        BNE RBASELOOP
+        LDA #$00
+        STA <RRY
+        LDD <CAM
+        ADDD #$0000
+        ANDA #$07
+        JSR >RPOINT
+        LDA #$01
+        STA <RRY
+        LDD <CAM
+        ADDD #$0000
+        ANDA #$07
+        JSR >RPOINT
+        LDA #$02
+        STA <RRY
+        LDD <CAM
+        ADDD #$0000
+        ANDA #$07
+        JSR >RPOINT
+        LDA #$0F
+        STA <RRY
+        LDD <CAM
+        ADDD #$0000
+        ANDA #$07
+        JSR >RPOINT
+        LDA #$00
+        STA <RRY
+        LDD <CAM
+        ADDD #$00FF
+        ANDA #$07
+        JSR >RPOINT
+        LDA #$01
+        STA <RRY
+        LDD <CAM
+        ADDD #$00FF
+        ANDA #$07
+        JSR >RPOINT
+        LDA #$02
+        STA <RRY
+        LDD <CAM
+        ADDD #$00FF
+        ANDA #$07
+        JSR >RPOINT
+        LDA #$0F
+        STA <RRY
+        LDD <CAM
+        ADDD #$00FF
+        ANDA #$07
+        JSR >RPOINT
+        LDA <YP
+        JSR >RY
+        CLRA
+        LDB <XP
+        ADDD <CAM
+        ADDD #$0006
+        ANDA #$07
+        JSR >RPOINT
+        DEC <RRY
+        CLRA
+        LDB <XP
+        ADDD <CAM
+        ADDD #$0006
+        ANDA #$07
+        JSR >RPOINT
+        INC <RRY
+        CLRA
+        LDB <XP
+        ADDD <CAM
+        ADDD #$0016
+        ANDA #$07
+        JSR >RPOINT
+        LDA #$01
+        JSR >HAVAILABLE
+        BEQ RHNO1
+        LDA #$0D
+        STA <RRY
+        LDD <H1X
+        JSR >RPOINT
+        INC <RRY
+        LDD <H1X
+        JSR >RPOINT
+RHNO1:
+        LDA #$02
+        JSR >HAVAILABLE
+        BEQ RHNO2
+        LDA #$0D
+        STA <RRY
+        LDD <H2X
+        JSR >RPOINT
+        INC <RRY
+        LDD <H2X
+        JSR >RPOINT
+RHNO2:
+        LDA #$03
+        JSR >HAVAILABLE
+        BEQ RHNO3
+        LDA #$0D
+        STA <RRY
+        LDD <H3X
+        JSR >RPOINT
+        INC <RRY
+        LDD <H3X
+        JSR >RPOINT
+RHNO3:
+        LDA #$04
+        JSR >HAVAILABLE
+        BEQ RHNO4
+        LDA #$0D
+        STA <RRY
+        LDD <H4X
+        JSR >RPOINT
+        INC <RRY
+        LDD <H4X
+        JSR >RPOINT
+RHNO4:
+        TST <CARRY
+        BEQ RNCARRY
+        LDA <YP
+        JSR >RY
+        INC <RRY
+        CLRA
+        LDB <XP
+        ADDD <CAM
+        ADDD #$0006
+        ANDA #$07
+        JSR >RPOINT
+RNCARRY:
+        JSR >ALLRADAR
+        LDX #RADBUF
+        STX <RRBUF
+        LDX #RADOLD
+        STX <RROLD
+        LDX #$BE08
+        STX <RRCELL
+        LDA #$60
+        STA <RRCODE
+RTILE:
+        LDX <RROLD
+        LEAX 16,X
+        STX <RRNEXT
+        LEAX -16,X
+        LDY <RRBUF
+        CLR <RRDIRTY
+RTCMP:
+        LDD ,Y++
+        CMPD ,X
+        BEQ RTSAME
+        INC <RRDIRTY
+RTSAME:
+        STD ,X++
+        CMPX <RRNEXT
+        BNE RTCMP
+        STX <RROLD
+        LDX <RRCELL
+        LDA <RRCODE
+        STA ,X
+        TST <RRDIRTY
+        BEQ RTSKIP
+        LDY <RRBUF
+        JSR >RAWUPLOAD
+RTSKIP:
+        LDX <RRBUF
+        LEAX 16,X
+        STX <RRBUF
+        LDX <RRCELL
+        LEAX 1,X
+        STX <RRCELL
+        INC <RRCODE
+        LDA <RRCODE
+        CMPA #$70
+        BNE RTILE
+        RTS
+RY:
+        LSRA
+        LSRA
+        LSRA
+        LSRA
+        DECA
+        STA <RRY
+        RTS
+RPOINT:
+        ANDA #$07
+        LSRA
+        RORB
+        LSRA
+        RORB
+        LSRA
+        RORB
+        LSRA
+        RORB
+        STB <RRX
+        ANDB #$07
+        LDX #BXBIT
+        LDA B,X
+        STA <RRMASK
+        LDB <RRX
+        ANDB #$78
+        ASLB
+        ADDB <RRY
+        LDX #RADBUF
+        ABX
+        LDA ,X
+        ORA <RRMASK
+        STA ,X
+        RTS
+VISIBLE:
+        CLR <EDGE
+        ANDA #$07
+        BEQ VISRIGHT
+        CMPA #$07
+        BNE VISNO
+        CMPB #$F8
+        BLO VISNO
+        LDA #$01
+        STA <EDGE
+        BRA VISYES
+VISRIGHT:
+        CMPB #$F8
+        BLO VISYES
+        LDA #$02
+        STA <EDGE
+VISYES:
+        LDA #$01
+        RTS
+VISNO:
+        CLRA
+        RTS
+CLIPUPLOAD:
+        LDA <EDGE
+        BEQ CLIPGO
+        TFR X,D
+        ANDB #$1F
+        LDA <EDGE
+        CMPA #$01
+        BNE CLIPR
+        CMPB #$1F
+        BEQ CLIPEND
+        BRA CLIPGO
+CLIPR:
+        CMPB #$00
+        BEQ CLIPEND
+CLIPGO:
+        JMP >OVTILE
+CLIPEND:
+        RTS
+RENDER:
+        LDA <XP
+        TST <FACE
+        BEQ ORIGOK
+        SUBA #$09
+ORIGOK:
+        STA <XORIG
+        ANDA #$07
+        STA <SHIFT
+        LDA <YP
+        ANDA #$0F
+        STA <VSHIFT
+        LDA <YP
+        ANDA #$F0
+        LSRA
+        LSRA
+        LSRA
+        LSRA
+        LDB #$20
+        MUL
+        ADDD #$BE00
+        TFR D,X
+        LDB <XORIG
+        LSRB
+        LSRB
+        LSRB
+        ABX
+        STX <NEW
+        TST <OLDVALID
+        BEQ NOOLD
+        LDX <OLD
+        CMPX <NEW
+        BEQ NOOLD
+        LDA #$20
+        JSR >FILL8
+NOOLD:
+        JSR >TERRDRAW
+        LDX #BUFFER
+        LDB #$80
+        CLRA
+BUFCLR:
+        STA ,X+
+        DECB
+        BNE BUFCLR
+        LDY #BUFFER
+        LDB <VSHIFT
+        ASLB
+        ASLB
+        LEAY B,Y
+        LDX #HULL_L
+        TST <FACE
+        BEQ HULL_OK
+        LDX #HULL_R
+HULL_OK:
+        STX <PTR
+        LDX #IDLE_L
+        TST <FACE
+        BEQ EXLEFT
+        LDX #IDLE_R
+EXLEFT:
+        LDA <KEYS
+        BITA #$10
+        BEQ EXBASE
+        LEAX 72,X
+EXBASE:
+        LDA <PHASE
+        ANDA #$03
+        LDB #$12
+        MUL
+        LEAX D,X
+        STX <EXTPTR
+        LDA #$06
+        STA <ROWCNT
+COMPOSE:
+        LDX <PTR
+        LDA ,X+
+        STA <S0
+        LDA ,X+
+        STA <S1
+        LDA ,X+
+        STA <S2
+        STX <PTR
+        LDX <EXTPTR
+        LDA ,X+
+        ORA <S0
+        STA <S0
+        LDA ,X+
+        ORA <S1
+        STA <S1
+        LDA ,X+
+        ORA <S2
+        STA <S2
+        STX <EXTPTR
+        CLR <S3
+        LDB <SHIFT
+        BEQ SHIFTOK
+SHIFTL:
+        LSR <S0
+        ROR <S1
+        ROR <S2
+        ROR <S3
+        DECB
+        BNE SHIFTL
+SHIFTOK:
+        LDA <S0
+        STA ,Y+
+        LDA <S1
+        STA ,Y+
+        LDA <S2
+        STA ,Y+
+        LDA <S3
+        STA ,Y+
+        DEC <ROWCNT
+        BNE COMPOSE
+        TST <CARRY
+        BEQ NOCARRYART
+        LDB <SHIFT
+        ADDB #$06
+        TST <FACE
+        BEQ CARRYART
+        ADDB #$09
+CARRYART:
+        JSR >HUMARTDRAW
+NOCARRYART:
+        LDX #BUFFER
+        STX <BUFFPTR
+        LDX <NEW
+        STX <CELL
+        LDA #$01
+        STA <COLCNT
+UPLOAD:
+        LDX <CELL
+        LDY <BUFFPTR
+        JSR >UPLOADONE
+        LDX <BUFFPTR
+        LEAX 1,X
+        LDA <COLCNT
+        CMPA #$04
+        BNE UPNEXT
+        LEAX 60,X
+UPNEXT:
+        STX <BUFFPTR
+        LDX <CELL
+        LEAX 1,X
+        LDA <COLCNT
+        CMPA #$04
+        BNE CELLNEXT
+        LEAX 28,X
+CELLNEXT:
+        STX <CELL
+        CMPX #$C000
+        BHS UPDONE
+        INC <COLCNT
+        LDA <COLCNT
+        CMPA #$09
+        BNE UPLOAD
+UPDONE:
+        LDA #$FF
+        STA $E600
+        LDX <NEW
+        STX <OLD
+        LDA #$01
+        STA <OLDVALID
+        RTS
+UPLOADONE:
+        PSHS X,Y
+        LDA ,X
+        CMPA #$0D
+        BLO NOMERGE
+        CMPA #$20
+        BEQ NOMERGE
+        CLRB
+MERGE:
+        TFR B,A
+        COMA
+        STA $E600
+        LDA $2400,X
+        COMA
+        ORA ,Y
+        STA ,Y
+        LEAY 4,Y
+        INCB
+        CMPB #$10
+        BNE MERGE
+NOMERGE:
+        PULS X,Y
+        LDA <COLCNT
+        STA ,X
+        CLRB
+UPROW:
+        TFR B,A
+        COMA
+        STA $E600
+        LDA ,Y
+        COMA
+        STA $2400,X
+        LEAY 4,Y
+        INCB
+        CMPB #$10
+        BNE UPROW
+        RTS
+FILL8:
+        JSR >FILL4
+        CMPX #$BFE0
+        BHS F8DONE
+        STA 32,X
+        STA 33,X
+        STA 34,X
+        STA 35,X
+F8DONE:
+        RTS
+FILL4:
+        STA ,X
+        STA 1,X
+        STA 2,X
+        STA 3,X
+        RTS
+LASERASE:
+        LDX <LASOLD
+        BEQ LEDONE
+        LDA #$20
+        JSR >FILL4
+        CMPX #$BFC0
+        BLO LECLR
+        LDA #$FF
+        STA <LASTCAM
+LECLR:
+        CLR <LASOLD
+        CLR <LASOLD+1
+LEDONE:
+        RTS
+LASER:
+        TST <LASACTIVE
+        BEQ LASNEW
+        LDA <LASCOL
+        TST <LASDIR
+        BEQ LASLEFT
+        ADDA #$02
+        BRA LASBOUND
+LASLEFT:
+        SUBA #$02
+LASBOUND:
+        CMPA #$1C
+        BHI LASEND
+        STA <LASCOL
+        BRA LASDRAW
+LASEND:
+        CLR <LASACTIVE
+        RTS
+LASNEW:
+        LDA <KEYS
+        BITA #$20
+        BEQ LASEND
+        LDA <FACE
+        STA <LASDIR
+        LDA <XP
+        TST <LASDIR
+        BEQ LNEWL
+        ADDA #$0E
+LNEWL:
+        LSRA
+        LSRA
+        LSRA
+        TST <LASDIR
+        BEQ LSUB
+        INCA
+        BRA LSET
+LSUB:
+        SUBA #$04
+LSET:
+        STA <LASCOL
+        LDA <YP
+        ADDA #$04
+        STA <LASY
+        LDA #$01
+        STA <LASACTIVE
+LASDRAW:
+        JSR >ALLHIT
+        TST <LASACTIVE
+        BNE LASGO
+        RTS
+LASGO:
+        LDA <LASY
+        ANDA #$F0
+        LSRA
+        LSRA
+        LSRA
+        LSRA
+        LDB #$20
+        MUL
+        ADDD #$BE00
+        TFR D,X
+        LDB <LASCOL
+        ABX
+        STX <LASOLD
+        STX <CELL
+        LDX #BUFFER
+        LDB #$40
+        CLRA
+LBUFCLR:
+        STA ,X+
+        DECB
+        BNE LBUFCLR
+        LDX #BUFFER
+        LDB <LASY
+        ANDB #$0F
+        ASLB
+        ASLB
+        ABX
+        LDA #$FF
+        JSR >FILL4
+        LDX #BUFFER
+        STX <BUFFPTR
+        LDA #$09
+        STA <COLCNT
+LUPLOAD:
+        LDX <CELL
+        LDA ,X
+        CMPA #$09
+        BLO LSKIP
+        LDY <BUFFPTR
+        JSR >UPLOADONE
+LSKIP:
+        LDX <CELL
+        LEAX 1,X
+        STX <CELL
+        LDX <BUFFPTR
+        LEAX 1,X
+        STX <BUFFPTR
+        INC <COLCNT
+        LDA <COLCNT
+        CMPA #$0D
+        BNE LUPLOAD
+        LDA #$FF
+        STA $E600
+        RTS
+PICKUP:
+        TST <CARRY
+        BEQ PNOCARRY
+        JMP >RETURNH
+PNOCARRY:
+        JSR >ALLCATCH
+        TST <CARRY
+        BEQ PGROUND
+        RTS
+PGROUND:
+        JSR >SAFECHK
+        LDA <YP
+        CMPA #$EC
+        BLO PNEXT1
+        CLRA
+        LDB <XP
+        ADDD <CAM
+        ADDD #$000E
+        ANDA #$07
+        SUBD <H1X
+        ANDA #$07
+        CMPD #$0010
+        BHI PNEXT1
+        LDA #$01
+        JSR >HAVAILABLE
+        BEQ PNEXT1
+        CMPA <SAFEID
+        BEQ PNEXT1
+        STA <CARRY
+        CLR <ARMED
+        RTS
+PNEXT1:
+        LDA <YP
+        CMPA #$F2
+        BLO PNEXT2
+        CLRA
+        LDB <XP
+        ADDD <CAM
+        ADDD #$000E
+        ANDA #$07
+        SUBD <H2X
+        ANDA #$07
+        CMPD #$0010
+        BHI PNEXT2
+        LDA #$02
+        JSR >HAVAILABLE
+        BEQ PNEXT2
+        CMPA <SAFEID
+        BEQ PNEXT2
+        STA <CARRY
+        CLR <ARMED
+        RTS
+PNEXT2:
+        LDA <YP
+        CMPA #$EC
+        BLO PNEXT3
+        CLRA
+        LDB <XP
+        ADDD <CAM
+        ADDD #$000E
+        ANDA #$07
+        SUBD <H3X
+        ANDA #$07
+        CMPD #$0010
+        BHI PNEXT3
+        LDA #$03
+        JSR >HAVAILABLE
+        BEQ PNEXT3
+        CMPA <SAFEID
+        BEQ PNEXT3
+        STA <CARRY
+        CLR <ARMED
+        RTS
+PNEXT3:
+        LDA <YP
+        CMPA #$F2
+        BLO PNEXT4
+        CLRA
+        LDB <XP
+        ADDD <CAM
+        ADDD #$000E
+        ANDA #$07
+        SUBD <H4X
+        ANDA #$07
+        CMPD #$0010
+        BHI PNEXT4
+        LDA #$04
+        JSR >HAVAILABLE
+        BEQ PNEXT4
+        CMPA <SAFEID
+        BEQ PNEXT4
+        STA <CARRY
+        CLR <ARMED
+        RTS
+PNEXT4:
+PICKDONE:
+        RTS
+HUMANS:
+        LDA #$01
+        STA <HID
+        LDA #$0D
+        STA <HCODE
+        LDA #$08
+        STA <HYOFF
+        LDD <H1X
+        STD <HX
+        JSR >HUMONE
+        LDA #$02
+        STA <HID
+        LDA #$0F
+        STA <HCODE
+        LDA #$20
+        STA <HYOFF
+        LDD <H2X
+        STD <HX
+        JSR >HUMONE
+        LDA #$03
+        STA <HID
+        LDA #$11
+        STA <HCODE
+        LDA #$08
+        STA <HYOFF
+        LDD <H3X
+        STD <HX
+        JSR >HUMONE
+        LDA #$04
+        STA <HID
+        LDA #$13
+        STA <HCODE
+        LDA #$20
+        STA <HYOFF
+        LDD <H4X
+        STD <HX
+        JSR >HUMONE
+        RTS
+HUMONE:
+        LDA <HID
+        JSR >HAVAILABLE
+        BNE HUMVISIBLE
+        RTS
+HUMVISIBLE:
+        LDD <HX
+        SUBD <CAM
+        JSR >VISIBLE
+        BNE HUMONSCREEN
+        RTS
+HUMONSCREEN:
+        STB <HSX
+        LDX #BUFFER
+        LDB #$40
+        CLRA
+HCLR:
+        STA ,X+
+        DECB
+        BNE HCLR
+        LDY #BUFFER
+        LDB <HYOFF
+        LEAY B,Y
+        LDB <HSX
+        ANDB #$07
+        JSR >HUMARTDRAW
+        LDX #$BFE0
+        LDB <HSX
+        LSRB
+        LSRB
+        LSRB
+        ABX
+        STX <CELL
+        LDY #BUFFER
+        LDA <HCODE
+        STA <COLCNT
+        JSR >CLIPUPLOAD
+        LDX <CELL
+        LEAX 1,X
+        CMPX #$C000
+        BNE HWRAP
+        LDX #$BFE0
+HWRAP:
+        LDY #BUFFER
+        LEAY 1,Y
+        INC <COLCNT
+        JSR >CLIPUPLOAD
+HUMDONE:
+        RTS
+HUMARTDRAW:
+        LDX #HUMART
+ART8:
+        TFR B,A
+        ANDB #$07
+        STB <HSHIFT
+        LSRA
+        LSRA
+        LSRA
+        LEAY A,Y
+        LDA #$08
+        STA <HROW
+HARTROW:
+        LDA ,X+
+        CLRB
+        PSHS A
+        LDA <HSHIFT
+        STA <SCAN
+        PULS A
+        TST <SCAN
+        BEQ HARTPUT
+HARTSHIFT:
+        LSRA
+        RORB
+        DEC <SCAN
+        BNE HARTSHIFT
+HARTPUT:
+        STD ,Y
+        LEAY 4,Y
+        DEC <HROW
+        BNE HARTROW
+        RTS
+HUMART:
+        FCB $C0,$40,$60,$E0,$E0,$C0,$C0,$C0
+HAVAILABLE:
+        STA <HTMP
+        CMPA <CARRY
+        BEQ HAVNO
+        LDX #ECONTEXT0
+        CMPA 5,X
+        BEQ HAVNO
+        CMPA 11,X
+        BEQ HAVNO
+        LDX #ECONTEXT1
+        CMPA 5,X
+        BEQ HAVNO
+        CMPA 11,X
+        BEQ HAVNO
+        LDX #ECONTEXT2
+        CMPA 5,X
+        BEQ HAVNO
+        CMPA 11,X
+        BEQ HAVNO
+        LDX #ECONTEXT3
+        CMPA 5,X
+        BEQ HAVNO
+        CMPA 11,X
+        BEQ HAVNO
+        CMPA #$01
+        BNE HAVEL1
+        TST <H1LOST
+        BNE HAVNO
+        LDA <HTMP
+        RTS
+HAVEL1:
+        CMPA #$02
+        BNE HAVEL2
+        TST <H2LOST
+        BNE HAVNO
+        LDA <HTMP
+        RTS
+HAVEL2:
+        CMPA #$03
+        BNE HAVEL3
+        TST <H3LOST
+        BNE HAVNO
+        LDA <HTMP
+        RTS
+HAVEL3:
+        CMPA #$04
+        BNE HAVEL4
+        TST <H4LOST
+        BNE HAVNO
+        LDA <HTMP
+        RTS
+HAVEL4:
+HAVNO:
+        CLRA
+        RTS
+TARGETFREE:
+        JSR >HAVAILABLE
+        BEQ TFNO
+        LDX #ECONTEXT0
+        CMPA 4,X
+        BEQ TFNO
+        LDX #ECONTEXT1
+        CMPA 4,X
+        BEQ TFNO
+        LDX #ECONTEXT2
+        CMPA 4,X
+        BEQ TFNO
+        LDX #ECONTEXT3
+        CMPA 4,X
+        BEQ TFNO
+        CMPA #$00
+        RTS
+TFNO:
+        CLRA
+        RTS
+HGETX:
+        CMPA #$01
+        BNE HGX1
+        LDD <H1X
+        RTS
+HGX1:
+        CMPA #$02
+        BNE HGX2
+        LDD <H2X
+        RTS
+HGX2:
+        CMPA #$03
+        BNE HGX3
+        LDD <H3X
+        RTS
+HGX3:
+        LDD <H4X
+        RTS
+HLOSE:
+        CMPA #$01
+        BNE HLX1
+        INC <H1LOST
+        RTS
+HLX1:
+        CMPA #$02
+        BNE HLX2
+        INC <H2LOST
+        RTS
+HLX2:
+        CMPA #$03
+        BNE HLX3
+        INC <H3LOST
+        RTS
+HLX3:
+        INC <H4LOST
+        RTS
+ESTEP:
+        TST <EWAIT
+        BEQ EFLY
+        CLR <EABDUCT
+        DEC <EWAIT
+        BNE ESTEND
+        LDA #$30
+        STA <EY
+        CLR <ETARGET
+        CLR <EMUT
+ESTEND:
+        RTS
+EFLY:
+        TST <EMUT
+        BEQ ELANDER
+        JMP >MSTEP
+ELANDER:
+        TST <EABDUCT
+        BEQ ESELECT
+        JMP >ELIFT
+ESELECT:
+        LDA <ETARGET
+        BEQ ENEWT
+        JSR >HAVAILABLE
+        BNE ETSET
+ENEWT:
+        CLR <ETARGET
+        LDA <EINDEX
+        INCA
+        STA <TARGTMP
+        LDA #$04
+        STA <HTRY
+ETRY:
+        LDA <TARGTMP
+        JSR >TARGETFREE
+        BNE ETSET
+        LDA <TARGTMP
+        ANDA #$03
+        INCA
+        STA <TARGTMP
+        DEC <HTRY
+        BNE ETRY
+        LDA <PHASE
+        BITA #$01
+        BNE ENOTARGET
+        LDD <EX
+        ADDD #$0001
+        ANDA #$07
+        STD <EX
+ENOTARGET:
+        RTS
+ETSET:
+        STA <ETARGET
+        JSR >GROUNDY
+        TFR B,A
+        SUBA #$07
+        STA <ETY
+        LDA <ETARGET
+        JSR >HGETX
+        ADDD #$FFFD
+        ANDA #$07
+        STD <ETX
+        SUBD <EX
+        ANDA #$07
+        CMPD #$0000
+        BEQ EDESC
+        STD <MDX
+        LDA <PHASE
+        BITA #$01
+        BNE ECRUISE
+        LDD <MDX
+        BITA #$04
+        BNE EXLEFTSTEP
+        LDD <EX
+        ADDD #$0001
+        ANDA #$07
+        STD <EX
+        BRA ECRUISE
+EXLEFTSTEP:
+        LDD <EX
+        ADDD #$FFFF
+        ANDA #$07
+        STD <EX
+ECRUISE:
+        LDA <PHASE
+        BITA #$03
+        BNE EEND
+        LDA #$B4
+        BRA EVSTEP
+EDESC:
+        LDA <EY
+        CMPA <ETY
+        BEQ EGRAB
+        LDA <PHASE
+        BITA #$01
+        BNE EEND
+        LDA <ETY
+EVSTEP:
+        CMPA <EY
+        BEQ EEND
+        BLO EVUP
+        INC <EY
+        RTS
+EVUP:
+        DEC <EY
+EEND:
+        RTS
+EGRAB:
+        LDA <ETARGET
+        STA <EABDUCT
+        RTS
+ELIFT:
+        LDA <PHASE
+        BITA #$01
+        BNE ELEND
+        DEC <EY
+        LDA <EY
+        CMPA #$28
+        BHI ELEND
+        LDA <EABDUCT
+        JSR >HLOSE
+EESC:
+        CLR <EABDUCT
+        CLR <ETARGET
+        LDA #$01
+        STA <EMUT
+ELEND:
+        RTS
+MSTEP:
+        CLRA
+        LDB <XP
+        ADDD <CAM
+        ADDD #$0003
+        ANDA #$07
+        SUBD <EX
+        ANDA #$07
+        STD <MDX
+        CLRA
+        LDB <XP
+        ADDD <CAM
+        ADDD #$0003
+        ANDA #$07
+        SUBD <EX
+        ANDA #$07
+        CMPD #$0000
+        BEQ MXDONE
+        BITA #$04
+        BNE MXL0
+        LDD <EX
+        ADDD #$0001
+        ANDA #$07
+        STD <EX
+        BRA MXN0
+MXL0:
+        LDD <EX
+        ADDD #$FFFF
+        ANDA #$07
+        STD <EX
+MXN0:
+        CLRA
+        LDB <XP
+        ADDD <CAM
+        ADDD #$0003
+        ANDA #$07
+        SUBD <EX
+        ANDA #$07
+        CMPD #$0000
+        BEQ MXDONE
+        BITA #$04
+        BNE MXL1
+        LDD <EX
+        ADDD #$0001
+        ANDA #$07
+        STD <EX
+        BRA MXN1
+MXL1:
+        LDD <EX
+        ADDD #$FFFF
+        ANDA #$07
+        STD <EX
+MXN1:
+        CLRA
+        LDB <XP
+        ADDD <CAM
+        ADDD #$0003
+        ANDA #$07
+        SUBD <EX
+        ANDA #$07
+        CMPD #$0000
+        BEQ MXDONE
+        BITA #$04
+        BNE MXL2
+        LDD <EX
+        ADDD #$0001
+        ANDA #$07
+        STD <EX
+        BRA MXN2
+MXL2:
+        LDD <EX
+        ADDD #$FFFF
+        ANDA #$07
+        STD <EX
+MXN2:
+MXDONE:
+        LDD <MDX
+        ADDD #$0040
+        ANDA #$07
+        CMPD #$0081
+        BHS MYEND
+        LDA <YP
+        CMPA <EY
+        BEQ MYEND
+        BLO MYU0
+        INC <EY
+        BRA MYN0
+MYU0:
+        DEC <EY
+MYN0:
+        LDA <YP
+        CMPA <EY
+        BEQ MYEND
+        BLO MYU1
+        INC <EY
+        BRA MYN1
+MYU1:
+        DEC <EY
+MYN1:
+MYEND:
+        RTS
+ENEXT:
+        LEAX 1,X
+        TFR X,D
+        ANDB #$1F
+        BNE ENEND
+        LEAX -32,X
+ENEND:
+        RTS
+EERASE:
+        LDX <EOLD
+        BEQ EEREND
+        LDA #$20
+        STA ,X
+        JSR >ENEXT
+        LDA #$20
+        STA ,X
+        LDX <EOLD
+        CMPX #$BFE0
+        BHS EERCLR
+        LEAX 32,X
+        STA ,X
+        JSR >ENEXT
+        LDA #$20
+        STA ,X
+EERCLR:
+        LDX #$0000
+        STX <EOLD
+EEREND:
+        RTS
+EDRAW:
+        TST <EWAIT
+        BEQ EDVIS
+        RTS
+EDVIS:
+        LDD <EX
+        SUBD <CAM
+        JSR >VISIBLE
+        STA <VISIBLEEN
+        BNE EDONSCREEN
+        RTS
+EDONSCREEN:
+        STB <ESX
+        LDX #BUFFER
+        LDB #$80
+        CLRA
+ECLR:
+        STA ,X+
+        DECB
+        BNE ECLR
+        LDY #BUFFER
+        LDB <EY
+        ANDB #$0F
+        ASLB
+        ASLB
+        LEAY B,Y
+        LDB <ESX
+        ANDB #$07
+        LDX #EART
+        TST <EMUT
+        BEQ EARTSEL
+        LDX #MART
+EARTSEL:
+        JSR >EARTDRAW
+        TST <EABDUCT
+        BEQ EARTDONE
+        LDB <ESX
+        ANDB #$07
+        ADDB #$03
+        JSR >HUMARTDRAW
+EARTDONE:
+        LDA <EY
+        LSRA
+        LSRA
+        LSRA
+        LSRA
+        LDB #$20
+        MUL
+        ADDD #$BE00
+        TFR D,X
+        LDB <ESX
+        LSRB
+        LSRB
+        LSRB
+        ABX
+        STX <EOLD
+        STX <EROW
+        LDA #$11
+        STA <COLCNT
+        LDX <EROW
+        LDY #BUFFER
+        JSR >CLIPUPLOAD
+        INC <COLCNT
+        LDX <EROW
+        JSR >ENEXT
+        LDY #BUFFER+1
+        JSR >CLIPUPLOAD
+        INC <COLCNT
+        LDX <EOLD
+        CMPX #$BFE0
+        BHS EDEND
+        LEAX 32,X
+        STX <EROW
+        LDX <EROW
+        LDY #BUFFER+64
+        JSR >CLIPUPLOAD
+        INC <COLCNT
+        LDX <EROW
+        JSR >ENEXT
+        LDY #BUFFER+65
+        JSR >CLIPUPLOAD
+        INC <COLCNT
+EDEND:
+        LDA #$FF
+        STA $E600
+        RTS
+EHIT:
+        TST <EWAIT
+        BNE EHEND
+        LDA <LASY
+        SUBA <EY
+        CMPA #$07
+        BHS EHEND
+        LDA <LASCOL
+        LDB #$08
+        MUL
+        ADDD <CAM
+        STD <HPOS
+        LDD <EX
+        SUBD <HPOS
+        ADDD #$0008
+        ANDA #$07
+        CMPD #$0028
+        BHS EHEND
+        JSR >BXSTART
+        JSR >FSTART
+        CLR <EABDUCT
+        LDA #$40
+        STA <EWAIT
+        CLR <ETARGET
+        CLR <LASACTIVE
+EHEND:
+        RTS
+EARTDRAW:
+        STB <HSHIFT
+        LDA #$07
+        STA <HROW
+EAROW:
+        LDA ,X+
+        LDB ,X+
+        PSHS A
+        LDA <HSHIFT
+        STA <SCAN
+        PULS A
+        TST <SCAN
+        BEQ EAPUT
+EASHIFT:
+        LSRA
+        RORB
+        DEC <SCAN
+        BNE EASHIFT
+EAPUT:
+        STD ,Y
+        LEAY 4,Y
+        DEC <HROW
+        BNE EAROW
+        RTS
+FSTART:
+        LDA <EABDUCT
+        BEQ FSEND
+        STA <FALLID
+        LDD <EX
+        ADDD #$0003
+        ANDA #$07
+        STD <FX
+        LDA <EY
+        ADDA #$07
+        STA <FY
+        STA <DROPY
+FSEND:
+        RTS
+GROUNDY:
+        LDB #$F2
+        BITA #$01
+        BNE GYEND
+        LDB #$F8
+GYEND:
+        RTS
+HPLACE:
+        CMPA #$01
+        BNE HPX1
+        LDD <HPOS
+        STD <H1X
+        RTS
+HPX1:
+        CMPA #$02
+        BNE HPX2
+        LDD <HPOS
+        STD <H2X
+        RTS
+HPX2:
+        CMPA #$03
+        BNE HPX3
+        LDD <HPOS
+        STD <H3X
+        RTS
+HPX3:
+        LDD <HPOS
+        STD <H4X
+        RTS
+FSTEP:
+        LDA <FALLID
+        BEQ FSTEND
+        JSR >GROUNDY
+        LDA <FY
+        ADDA #$02
+        BCS FLAND
+        PSHS B
+        CMPA ,S+
+        BHS FLAND
+        STA <FY
+        RTS
+FLAND:
+        LDA <DROPY
+        CMPA #$DC
+        BLO FDEAD
+        LDD <FX
+        STD <HPOS
+        LDA <FALLID
+        JSR >HPLACE
+        INC <RESCUES
+        BRA FLCLR
+FDEAD:
+        LDA <FALLID
+        JSR >HLOSE
+FLCLR:
+        CLR <FALLID
+FSTEND:
+        RTS
+FCATCH:
+        LDA <YP
+        ADDA #$06
+        SUBA <FY
+        ADDA #$08
+        CMPA #$10
+        BHI FCEND
+        CLRA
+        LDB <XP
+        ADDD <CAM
+        ADDD #$000E
+        ANDA #$07
+        SUBD <FX
+        ANDA #$07
+        CMPD #$0010
+        BHI FCEND
+        LDA <FALLID
+        STA <CARRY
+        CLR <FALLID
+        LDA #$01
+        STA <ARMED
+FCEND:
+        RTS
+RETURNH:
+        LDA <CARRY
+        JSR >GROUNDY
+        TFR B,A
+        SUBA #$06
+        CMPA <YP
+        BHI RCLIMB
+        TST <ARMED
+        BEQ REND
+        LDA <KEYS
+        BITA #$08
+        BEQ REND
+        CLRA
+        LDB <XP
+        ADDD <CAM
+        ADDD #$0006
+        ANDA #$07
+        STD <HPOS
+        LDA <CARRY
+        STA <SAFEID
+        JSR >HPLACE
+        CLR <CARRY
+        CLR <ARMED
+        INC <RESCUES
+        RTS
+RCLIMB:
+        SUBA #$0C
+        CMPA <YP
+        BLO REND
+        LDA #$01
+        STA <ARMED
+REND:
+        RTS
+SAFECHK:
+        LDA <SAFEID
+        BEQ SAEND
+        LDA <YP
+        CMPA #$E0
+        BLO SACLR
+        LDA <SAFEID
+        JSR >HGETX
+        STD <HPOS
+        CLRA
+        LDB <XP
+        ADDD <CAM
+        ADDD #$000E
+        ANDA #$07
+        SUBD <HPOS
+        ANDA #$07
+        CMPD #$0010
+        BLS SAEND
+SACLR:
+        CLR <SAFEID
+SAEND:
+        RTS
+FERASE:
+        LDX <FOLD
+        BEQ FEEND
+        LDA #$20
+        STA ,X
+        JSR >ENEXT
+        LDA #$20
+        STA ,X
+        LDX <FOLD
+        CMPX #$BFE0
+        BHS FECLR
+        LEAX 32,X
+        LDA #$20
+        STA ,X
+        JSR >ENEXT
+        LDA #$20
+        STA ,X
+FECLR:
+        LDX #$0000
+        STX <FOLD
+FEEND:
+        RTS
+FDRAW:
+        TST <FALLID
+        BNE FDGO
+        RTS
+FDGO:
+        LDX #BUFFER
+        LDB #$80
+        CLRA
+FDCLR:
+        STA ,X+
+        DECB
+        BNE FDCLR
+        LDD <FX
+        SUBD <CAM
+        JSR >VISIBLE
+        BNE FDONSCREEN
+        RTS
+FDONSCREEN:
+        STB <HSX
+        LDY #BUFFER
+        LDB <FY
+        ANDB #$0F
+        ASLB
+        ASLB
+        LEAY B,Y
+        LDB <HSX
+        ANDB #$07
+        JSR >HUMARTDRAW
+        LDA <FY
+        ANDA #$F0
+        LDB #$02
+        MUL
+        ADDD #$BE00
+        TFR D,X
+        LDB <HSX
+        LSRB
+        LSRB
+        LSRB
+        ABX
+        STX <FOLD
+        STX <EROW
+        LDA <FALLID
+        ASLA
+        ADDA #$0B
+        STA <COLCNT
+        LDX <EROW
+        LDY #EBUF0
+        JSR >CLIPUPLOAD
+        INC <COLCNT
+        LDX <EROW
+        JSR >ENEXT
+        LDY #EBUF1
+        JSR >CLIPUPLOAD
+        INC <COLCNT
+        LDX <FOLD
+        CMPX #$BFE0
+        BHS FDEND
+        LEAX 32,X
+        STX <EROW
+        LDA #$1E
+        STA <COLCNT
+        LDX <EROW
+        LDY #EBUF64
+        JSR >CLIPUPLOAD
+        INC <COLCNT
+        LDX <EROW
+        JSR >ENEXT
+        LDY #EBUF65
+        JSR >CLIPUPLOAD
+        INC <COLCNT
+FDEND:
+        LDA #$FF
+        STA $E600
+        RTS
+BXSTART:
+        LDD <EX
+        ADDD #$0004
+        ANDA #$07
+        STD <BXWORLD
+        LDA <EY
+        ADDA #$02
+        STA <BYCENTER
+        LDA #$01
+        STA <BAGE
+        RTS
+BXADV:
+        TST <BAGE
+        BEQ BXADVEND
+        INC <BAGE
+        LDA <BAGE
+        CMPA #$10
+        BLO BXADVEND
+        CLR <BAGE
+BXADVEND:
+        RTS
+BXERASE:
+        TST <BXCOUNT
+        BEQ BXEREND
+        LDY #BXRECORD
+BXERLOOP:
+        LDX ,Y
+        LDA 2,Y
+        STA ,X
+        LEAY 3,Y
+        DEC <BXCOUNT
+        BNE BXERLOOP
+BXEREND:
+        RTS
+BXDRAW:
+        LDA <BAGE
+        BNE BXACTIVE
+        RTS
+BXACTIVE:
+        CMPA #$01
+        BNE BXSPREAD
+        RTS
+BXSPREAD:
+        DECA
+        LDB #$3A
+        MUL
+        LDX #BXFRAMES
+        LEAX D,X
+        STX <BXPTR
+        LDA #$1D
+        STA <BXLEFT
+BXLOOP:
+        LDX <BXPTR
+        LDA ,X+
+        TFR A,B
+        SEX
+        ADDD <BXWORLD
+        SUBD <CAM
+        ANDA #$07
+        STB <BXX
+        PSHS A
+        LDA ,X+
+        STX <BXPTR
+        PULS B
+        CMPB #$00
+        BNE BXNEXT
+        BITA #$80
+        BNE BXYNEG
+        ADDA <BYCENTER
+        BHS BXYOK
+        BRA BXNEXT
+BXYNEG:
+        ADDA <BYCENTER
+        BHS BXNEXT
+BXYOK:
+        CMPA #$20
+        BLO BXNEXT
+        STA <BYY
+        JSR >BXPIX
+BXNEXT:
+        DEC <BXLEFT
+        BNE BXLOOP
+        LDA #$FF
+        STA $E600
+        RTS
+BXPIX:
+        LDA <BXX
+        ANDA #$07
+        LDX #BXBIT
+        LDA A,X
+        STA <BXMASK
+        LDA <BYY
+        ANDA #$F0
+        LDB #$02
+        MUL
+        ADDD #$BE00
+        TFR D,X
+        LDB <BXX
+        LSRB
+        LSRB
+        LSRB
+        ABX
+        STX <BXCELL
+        JSR >OVALLOC
+        BNE BXSET
+        RTS
+BXSET:
+        LDX <BXCELL
+        LDA <BYY
+        ANDA #$0F
+        COMA
+        STA $E600
+        LDA $2400,X
+        COMA
+        ORA <BXMASK
+        COMA
+        STA $2400,X
+        RTS
+BXCOPY:
+        LDY #BXRAW
+        CLRB
+BXREAD:
+        TFR B,A
+        COMA
+        STA $E600
+        LDA $2400,X
+        STA ,Y+
+        INCB
+        CMPB #$10
+        BNE BXREAD
+        LDA <BXCODE
+        STA ,X
+        LDY #BXRAW
+        CLRB
+BXWRITE:
+        TFR B,A
+        COMA
+        STA $E600
+        LDA ,Y+
+        STA $2400,X
+        INCB
+        CMPB #$10
+        BNE BXWRITE
+        RTS
+BXBIT:
+        FCB $80,$40,$20,$10,$08,$04,$02,$01
+BXCODES:
+        FCB $0D,$0E,$0F,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$1A,$1B,$1C,$1D,$1E,$1F,$70,$71,$72,$73,$74,$75,$76,$77,$78,$79,$7A,$7B,$7C,$7D,$7E,$7F
+BXRAW:
+        FCB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+BXRECORD:
+        FCB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+EINITIAL:
+        FCB $00,$28,$30,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$04,$74,$48,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$01,$F4,$60,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$06,$A4,$78,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+ECONTEXT0:
+        FCB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+ECONTEXT1:
+        FCB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+ECONTEXT2:
+        FCB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+ECONTEXT3:
+        FCB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+MULTIINIT:
+        LDX #EINITIAL
+        LDY #ECONTEXT0
+        LDB #$40
+MILOOP:
+        LDA ,X+
+        STA ,Y+
+        DECB
+        BNE MILOOP
+        LDD #$0230
+        STD <H3X
+        LDD #$06E0
+        STD <H4X
+        CLR <H3LOST
+        CLR <H4LOST
+        RTS
+ECTXPTR:
+        LDX #ECONTEXT0
+        LDB <EINDEX
+        ASLB
+        ASLB
+        ASLB
+        ASLB
+        ABX
+        RTS
+ELOAD:
+        JSR >ECTXPTR
+        LDA ,X+
+        STA <EX
+        LDA ,X+
+        STA <EX+1
+        LDA ,X+
+        STA <EY
+        LDA ,X+
+        STA <EWAIT
+        LDA ,X+
+        STA <ETARGET
+        LDA ,X+
+        STA <EABDUCT
+        LDA ,X+
+        STA <EMUT
+        LDA ,X+
+        STA <BAGE
+        LDA ,X+
+        STA <BXWORLD
+        LDA ,X+
+        STA <BXWORLD+1
+        LDA ,X+
+        STA <BYCENTER
+        LDA ,X+
+        STA <FALLID
+        LDA ,X+
+        STA <FX
+        LDA ,X+
+        STA <FX+1
+        LDA ,X+
+        STA <FY
+        LDA ,X+
+        STA <DROPY
+        RTS
+ESAVE:
+        JSR >ECTXPTR
+        LDA <EX
+        STA ,X+
+        LDA <EX+1
+        STA ,X+
+        LDA <EY
+        STA ,X+
+        LDA <EWAIT
+        STA ,X+
+        LDA <ETARGET
+        STA ,X+
+        LDA <EABDUCT
+        STA ,X+
+        LDA <EMUT
+        STA ,X+
+        LDA <BAGE
+        STA ,X+
+        LDA <BXWORLD
+        STA ,X+
+        LDA <BXWORLD+1
+        STA ,X+
+        LDA <BYCENTER
+        STA ,X+
+        LDA <FALLID
+        STA ,X+
+        LDA <FX
+        STA ,X+
+        LDA <FX+1
+        STA ,X+
+        LDA <FY
+        STA ,X+
+        LDA <DROPY
+        STA ,X+
+        RTS
+ALLFSTEP:
+        CLR <EINDEX
+ALLFSTEPLOOP:
+        JSR >ELOAD
+        JSR >FSTEP
+        JSR >ESAVE
+        INC <EINDEX
+        LDA <EINDEX
+        CMPA #$04
+        BLO ALLFSTEPLOOP
+        RTS
+ALLCATCH:
+        CLR <EINDEX
+ALLCATCHLOOP:
+        JSR >ELOAD
+        JSR >CATCHONE
+        JSR >ESAVE
+        INC <EINDEX
+        LDA <EINDEX
+        CMPA #$04
+        BLO ALLCATCHLOOP
+        RTS
+ALLSTEP:
+        CLR <EINDEX
+ALLSTEPLOOP:
+        JSR >ELOAD
+        JSR >BXADV
+        JSR >ESTEP
+        JSR >ESAVE
+        INC <EINDEX
+        LDA <EINDEX
+        CMPA #$04
+        BLO ALLSTEPLOOP
+        RTS
+ALLHIT:
+        CLR <EINDEX
+ALLHITLOOP:
+        JSR >ELOAD
+        JSR >HITONE
+        JSR >ESAVE
+        INC <EINDEX
+        LDA <EINDEX
+        CMPA #$04
+        BLO ALLHITLOOP
+        RTS
+ALLDRAW:
+        CLR <EINDEX
+ALLDRAWLOOP:
+        JSR >ELOAD
+        JSR >FDRAW
+        JSR >EDRAW
+        INC <EINDEX
+        LDA <EINDEX
+        CMPA #$04
+        BLO ALLDRAWLOOP
+        RTS
+ALLBURST:
+        CLR <EINDEX
+ALLBURSTLOOP:
+        JSR >ELOAD
+        JSR >BXDRAW
+        INC <EINDEX
+        LDA <EINDEX
+        CMPA #$04
+        BLO ALLBURSTLOOP
+        RTS
+ALLRADAR:
+        CLR <EINDEX
+ALLRADARLOOP:
+        JSR >ELOAD
+        JSR >RADOBJECT
+        INC <EINDEX
+        LDA <EINDEX
+        CMPA #$04
+        BLO ALLRADARLOOP
+        RTS
+CATCHONE:
+        TST <CARRY
+        BNE CATCHEND
+        TST <FALLID
+        BEQ CATCHEND
+        JSR >FCATCH
+CATCHEND:
+        RTS
+HITONE:
+        TST <LASACTIVE
+        BEQ HITEND
+        JSR >EHIT
+HITEND:
+        RTS
+RADOBJECT:
+        TST <FALLID
+        BEQ RNFALL
+        LDA <FY
+        JSR >RY
+        LDD <FX
+        JSR >RPOINT
+RNFALL:
+        TST <EWAIT
+        BNE RNENEMY
+        LDA <EY
+        JSR >RY
+        LDD <EX
+        ADDD #$0004
+        ANDA #$07
+        JSR >RPOINT
+        TST <EABDUCT
+        BEQ RNEAB
+        INC <RRY
+        LDD <EX
+        ADDD #$0004
+        ANDA #$07
+        JSR >RPOINT
+RNEAB:
+        TST <EMUT
+        BEQ RNENEMY
+        LDD <EX
+        ADDD #$0014
+        ANDA #$07
+        JSR >RPOINT
+RNENEMY:
+        RTS
+OVALLOC:
+        STX <BXCELL
+        LDA ,X
+        CMPA #$70
+        BHS OVYES
+        CMPA #$0D
+        BLO OVNEW
+        CMPA #$20
+        BLO OVYES
+OVNEW:
+        LDB <BXCOUNT
+        CMPB #$23
+        BLO OVSPACE
+        INC <OVMISS
+        CLRA
+        RTS
+OVSPACE:
+        PSHS A
+        LDA #$03
+        MUL
+        LDY #BXRECORD
+        LEAY D,Y
+        STX ,Y
+        PULS A
+        STA 2,Y
+        LDB <BXCOUNT
+        LDY #BXCODES
+        LDA B,Y
+        STA <BXCODE
+        INC <BXCOUNT
+        JSR >BXCOPY
+OVYES:
+        LDA #$01
+        RTS
+OVTILE:
+        STY <OVY
+        LDB #$10
+OVSCAN:
+        LDA ,Y
+        BNE OVHAVE
+        LEAY 4,Y
+        DECB
+        BNE OVSCAN
+        RTS
+OVHAVE:
+        JSR >OVALLOC
+        BEQ OVEND
+        LDX <BXCELL
+        LDY <OVY
+        CLRB
+OVROW:
+        LDA ,Y
+        BEQ OVNEXT
+        TFR B,A
+        COMA
+        STA $E600
+        LDA $2400,X
+        COMA
+        ORA ,Y
+        COMA
+        STA $2400,X
+OVNEXT:
+        LEAY 4,Y
+        INCB
+        CMPB #$10
+        BNE OVROW
+OVEND:
+        RTS
+EART:
+        FCB $3E,$00,$6B,$00,$6B,$00,$3E,$00,$2A,$00,$49,$00,$88,$80
+MART:
+        FCB $3E,$00,$63,$00,$63,$00,$3E,$00,$2A,$00,$49,$00,$88,$80
+BXFRAMES:
+        FCB $FE,$FE,$FF,$FE,$00,$FE,$01,$FE,$02,$FE,$FD,$FF,$FE,$FF,$00,$FF,$02,$FF,$03,$FF,$FD,$00,$FE,$00,$00,$00,$02,$00,$03,$00,$FE,$01,$FF,$01,$00,$01,$01,$01,$02,$01,$FE,$02,$00,$02,$02,$02,$FD,$03,$00,$03,$03,$03,$FC,$04,$00,$04,$04,$04,$FD,$FD,$FE,$FD,$00,$FD,$01,$FD,$03,$FD,$FB,$FE,$FD,$FE,$00,$FE,$03,$FE,$04,$FE,$FB,$00,$FD,$00,$00,$00,$03,$00,$04,$00,$FD,$01,$FE,$01,$00,$01,$01,$01,$03,$01,$FD,$03,$00,$03,$03,$03,$FB,$04,$00,$04,$04,$04,$FA,$06,$00,$06,$06,$06,$FC,$FC,$FD,$FC,$00,$FC,$01,$FC,$04,$FC,$F9,$FD,$FC,$FD,$00,$FD,$04,$FD,$05,$FD,$F9,$00,$FC,$00,$00,$00,$04,$00,$05,$00,$FC,$01,$FD,$01,$00,$01,$01,$01,$04,$01,$FC,$04,$00,$04,$04,$04,$F9,$05,$00,$05,$05,$05,$F8,$08,$00,$08,$08,$08,$FB,$FB,$FC,$FB,$00,$FB,$01,$FB,$05,$FB,$F7,$FC,$FB,$FC,$00,$FC,$05,$FC,$06,$FC,$F7,$00,$FB,$00,$00,$00,$05,$00,$06,$00,$FB,$01,$FC,$01,$00,$01,$01,$01,$05,$01,$FB,$05,$00,$05,$05,$05,$F7,$06,$00,$06,$06,$06,$F6,$0A,$00,$0A,$0A,$0A,$F9,$F9,$FA,$F9,$00,$F9,$01,$F9,$07,$F9,$F3,$FA,$F9,$FA,$00,$FA,$07,$FA,$08,$FA,$F3,$00,$F9,$00,$00,$00,$07,$00,$08,$00,$F9,$01,$FA,$01,$00,$01,$01,$01,$07,$01,$F9,$07,$00,$07,$07,$07,$F3,$08,$00,$08,$08,$08,$F2,$0E,$00,$0E,$0E,$0E,$F7,$F7,$F8,$F7,$00,$F7,$01,$F7,$09,$F7,$EF,$F8,$F7,$F8,$00,$F8,$09,$F8,$0A,$F8,$EF,$00,$F7,$00,$00,$00,$09,$00,$0A,$00,$F7,$01,$F8,$01,$00,$01,$01,$01,$09,$01,$F7,$09,$00,$09,$09,$09,$EF,$0A,$00,$0A,$0A,$0A,$EE,$12,$00,$12,$12,$12,$F5,$F5,$F6,$F5,$00,$F5,$01,$F5,$0B,$F5,$EB,$F6,$F5,$F6,$00,$F6,$0B,$F6,$0C,$F6,$EB,$00,$F5,$00,$00,$00,$0B,$00,$0C,$00,$F5,$01,$F6,$01,$00,$01,$01,$01,$0B,$01,$F5,$0B,$00,$0B,$0B,$0B,$EB,$0C,$00,$0C,$0C,$0C,$EA,$16,$00,$16,$16,$16,$F3,$F3,$F4,$F3,$00,$F3,$01,$F3,$0D,$F3,$E7,$F4,$F3,$F4,$00,$F4,$0D,$F4,$0E,$F4,$E7,$00,$F3,$00,$00,$00,$0D,$00,$0E,$00,$F3,$01,$F4,$01,$00,$01,$01,$01,$0D,$01,$F3,$0D,$00,$0D,$0D,$0D,$E7,$0E,$00,$0E,$0E,$0E,$E6,$1A,$00,$1A,$1A,$1A,$F1,$F1,$F2,$F1,$00,$F1,$01,$F1,$0F,$F1,$E3,$F2,$F1,$F2,$00,$F2,$0F,$F2,$10,$F2,$E3,$00,$F1,$00,$00,$00,$0F,$00,$10,$00,$F1,$01,$F2,$01,$00,$01,$01,$01,$0F,$01,$F1,$0F,$00,$0F,$0F,$0F,$E3,$10,$00,$10,$10,$10,$E2,$1E,$00,$1E,$1E,$1E,$EF,$EF,$F0,$EF,$00,$EF,$01,$EF,$11,$EF,$DF,$F0,$EF,$F0,$00,$F0,$11,$F0,$12,$F0,$DF,$00,$EF,$00,$00,$00,$11,$00,$12,$00,$EF,$01,$F0,$01,$00,$01,$01,$01,$11,$01,$EF,$11,$00,$11,$11,$11,$DF,$12,$00,$12,$12,$12,$DE,$22,$00,$22,$22,$22,$ED,$ED,$EE,$ED,$00,$ED,$01,$ED,$13,$ED,$DB,$EE,$ED,$EE,$00,$EE,$13,$EE,$14,$EE,$DB,$00,$ED,$00,$00,$00,$13,$00,$14,$00,$ED,$01,$EE,$01,$00,$01,$01,$01,$13,$01,$ED,$13,$00,$13,$13,$13,$DB,$14,$00,$14,$14,$14,$DA,$26,$00,$26,$26,$26,$EB,$EB,$EC,$EB,$00,$EB,$01,$EB,$15,$EB,$D7,$EC,$EB,$EC,$00,$EC,$15,$EC,$16,$EC,$D7,$00,$EB,$00,$00,$00,$15,$00,$16,$00,$EB,$01,$EC,$01,$00,$01,$01,$01,$15,$01,$EB,$15,$00,$15,$15,$15,$D7,$16,$00,$16,$16,$16,$D6,$2A,$00,$2A,$2A,$2A,$E9,$E9,$EA,$E9,$00,$E9,$01,$E9,$17,$E9,$D3,$EA,$E9,$EA,$00,$EA,$17,$EA,$18,$EA,$D3,$00,$E9,$00,$00,$00,$17,$00,$18,$00,$E9,$01,$EA,$01,$00,$01,$01,$01,$17,$01,$E9,$17,$00,$17,$17,$17,$D3,$18,$00,$18,$18,$18,$D2,$2E,$00,$2E,$2E,$2E,$E7,$E7,$E8,$E7,$00,$E7,$01,$E7,$19,$E7,$CF,$E8,$E7,$E8,$00,$E8,$19,$E8,$1A,$E8,$CF,$00,$E7,$00,$00,$00,$19,$00,$1A,$00,$E7,$01,$E8,$01,$00,$01,$01,$01,$19,$01,$E7,$19,$00,$19,$19,$19,$CF,$1A,$00,$1A,$1A,$1A,$CE,$32,$00,$32,$32,$32,$E5,$E5,$E6,$E5,$00,$E5,$01,$E5,$1B,$E5,$CB,$E6,$E5,$E6,$00,$E6,$1B,$E6,$1C,$E6,$CB,$00,$E5,$00,$00,$00,$1B,$00,$1C,$00,$E5,$01,$E6,$01,$00,$01,$01,$01,$1B,$01,$E5,$1B,$00,$1B,$1B,$1B,$CB,$1C,$00,$1C,$1C,$1C,$CA,$36,$00,$36,$36,$36
+DELAY:
+        LDY #$0400
+WAIT:
+        LEAY -1,Y
+        BNE WAIT
+        RTS
+HULL_L:
+        FCB $00,$18,$00,$00,$3C,$00,$00,$7E,$00,$1F,$FC,$00,$FF,$FE,$00,$01,$F8,$00
+HULL_R:
+        FCB $00,$18,$00,$00,$3C,$00,$00,$7E,$00,$00,$3F,$F8,$00,$7F,$FF,$00,$1F,$80
+IDLE_L:
+        FCB $00,$00,$00,$00,$01,$00,$00,$01,$80,$00,$01,$40,$00,$01,$80,$00,$01,$00,$00,$00,$00,$00,$00,$80,$00,$01,$00,$00,$01,$C0,$00,$01,$00,$00,$00,$80,$00,$00,$00,$00,$01,$00,$00,$01,$40,$00,$01,$80,$00,$01,$40,$00,$01,$00,$00,$00,$00,$00,$00,$80,$00,$01,$80,$00,$01,$00,$00,$01,$80,$00,$00,$80
+THRUST_L:
+        FCB $00,$00,$00,$00,$01,$90,$00,$01,$68,$00,$01,$DB,$00,$01,$64,$00,$01,$90,$00,$00,$00,$00,$01,$60,$00,$01,$D4,$00,$01,$AD,$00,$01,$58,$00,$01,$20,$00,$00,$00,$00,$01,$80,$00,$01,$6A,$00,$01,$D5,$00,$01,$B0,$00,$01,$50,$00,$00,$00,$00,$01,$50,$00,$01,$A8,$00,$01,$EB,$00,$01,$64,$00,$01,$80
+IDLE_R:
+        FCB $00,$00,$00,$00,$80,$00,$01,$80,$00,$02,$80,$00,$01,$80,$00,$00,$80,$00,$00,$00,$00,$01,$00,$00,$00,$80,$00,$03,$80,$00,$00,$80,$00,$01,$00,$00,$00,$00,$00,$00,$80,$00,$02,$80,$00,$01,$80,$00,$02,$80,$00,$00,$80,$00,$00,$00,$00,$01,$00,$00,$01,$80,$00,$00,$80,$00,$01,$80,$00,$01,$00,$00
+THRUST_R:
+        FCB $00,$00,$00,$09,$80,$00,$16,$80,$00,$DB,$80,$00,$26,$80,$00,$09,$80,$00,$00,$00,$00,$06,$80,$00,$2B,$80,$00,$B5,$80,$00,$1A,$80,$00,$04,$80,$00,$00,$00,$00,$01,$80,$00,$56,$80,$00,$AB,$80,$00,$0D,$80,$00,$0A,$80,$00,$00,$00,$00,$0A,$80,$00,$15,$80,$00,$D7,$80,$00,$26,$80,$00,$01,$80,$00
+TERRMAP0:
+        FCB $20,$20,$20,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$2A,$2B,$2C,$2D,$2E,$2F,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$3A,$3B,$3C,$3D,$3E,$3F,$40,$41,$42,$43,$44,$29,$2A,$45,$46,$47,$48,$49,$4A,$3D,$3E,$4B,$4C,$4D,$4E,$4F,$50,$51,$52,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$21,$22,$23,$24,$25,$26,$53,$54,$55,$56,$57,$58,$4D,$4E,$4F,$50,$51,$52,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20
+TERRMAP1:
+        FCB $2D,$2E,$59,$5A,$5B,$5C,$5D,$5E,$5F,$60,$61,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$20,$62,$63,$64,$65,$66,$67,$68,$69,$6A,$39,$3A,$6B,$6C,$6D,$6E,$6F,$70,$71,$71,$72,$73,$74,$75,$76,$77,$2D,$2E,$59,$5A,$5B,$5C,$5D,$5E,$5F,$60,$61,$20,$20,$20,$20,$62,$63,$64,$65,$66,$67,$68,$69,$6A,$39,$3A,$6B,$6C,$6D,$6E,$6F,$70,$71,$71,$71,$71,$71,$71,$71,$71,$71,$71,$71,$71,$71,$71,$72,$73,$74,$75,$76,$77
+WORLDBLOCKS:
+        FCB $4C,$08,$10,$18,$20,$28,$30,$60,$68,$72,$77,$7F,$07,$0F,$17,$1F,$27,$2F,$5F,$67,$72,$72,$72,$72,$72,$77,$7F,$07,$0F,$17,$1F,$27,$2F,$5F,$67,$72,$72,$72,$72,$72,$72,$79,$4D,$09,$11,$19,$21,$29,$31,$61,$69,$72,$72,$72,$72,$74,$7C,$04,$0C,$14,$1C,$24,$2C,$5C,$64,$72,$72,$72,$72,$72,$72,$75,$7D,$51,$59,$61,$69,$72,$72,$72,$72,$74,$7C,$04,$0C,$14,$1C,$24,$2C,$5C,$64,$72,$78,$4C,$54,$5C,$64,$72,$72,$72,$72,$72,$72,$77,$7F,$53,$5B,$63,$6B,$79,$4D,$55,$5D,$65,$72,$77,$7F,$53,$5B,$63,$6B,$72,$72,$72,$72,$72,$76,$7E,$06,$0E,$16,$1E,$26,$2E,$5E,$66,$72,$72,$72,$72,$72,$72,$76,$7E,$52,$5A,$62,$6A,$72,$77,$7F,$53,$5B,$63,$6B,$72,$78,$4C,$54,$5C,$64,$72,$72,$72,$72,$72,$72,$75,$7D,$05,$0D,$15,$1D,$25,$2D,$5D,$65,$72,$73,$7B,$03,$0B,$13,$1B,$23,$2B,$33,$63,$6B,$72,$72,$72,$72,$79,$4D,$55,$5D,$65,$75,$7D,$05,$0D,$15,$1D,$25,$2D,$5D,$65,$72,$72,$72,$72,$72,$72,$7A,$4E,$56,$5E,$66,$72,$72,$72,$7A,$4E,$56,$5E,$66,$72,$74,$7C,$04,$0C,$14,$1C,$24,$2C,$5C,$64,$72,$72,$72,$72,$72,$72,$72,$72,$72,$72,$72,$72,$72,$72,$72,$72,$72,$78,$4C,$08,$10,$18,$20,$28,$30,$60,$68,$72,$77,$7F,$07,$0F,$17,$1F,$27,$2F,$5F,$67,$72,$72,$72,$72,$72,$77,$7F,$07,$0F,$17,$1F,$27
+TERRGLYPHS:
+        FCB $F0,$01,$E1,$01,$02,$D2,$01,$02,$04,$C3,$01,$02,$04,$08,$B4,$01,$02,$04,$08,$10,$A5,$01,$02,$04,$08,$10,$20,$96,$01,$02,$04,$08,$10,$20,$40,$87,$01,$02,$04,$08,$10,$20,$40,$80,$77,$01,$02,$04,$08,$10,$20,$40,$80,$67,$01,$02,$04,$08,$10,$20,$40,$80,$57,$01,$02,$04,$08,$10,$20,$40,$80,$47,$01,$02,$04,$08,$10,$20,$40,$80,$37,$01,$02,$04,$08,$10,$20,$40,$80,$27,$01,$02,$04,$08,$10,$20,$40,$80,$26,$03,$04,$08,$10,$20,$40,$80,$25,$07,$08,$10,$20,$40,$80,$24,$0F,$10,$20,$40,$80,$23,$1F,$20,$40,$80,$22,$3E,$41,$80,$22,$7C,$82,$01,$23,$F8,$04,$02,$01,$24,$F0,$08,$04,$02,$01,$25,$E0,$10,$08,$04,$02,$01,$26,$C0,$20,$10,$08,$04,$02,$01,$27,$80,$40,$20,$10,$08,$04,$02,$01,$37,$80,$40,$20,$10,$08,$04,$02,$01,$47,$80,$40,$20,$10,$08,$04,$02,$01,$57,$80,$40,$20,$10,$08,$04,$02,$01,$67,$80,$40,$20,$10,$08,$04,$02,$01,$77,$80,$40,$20,$10,$08,$04,$02,$01,$86,$80,$40,$20,$10,$08,$05,$02,$95,$80,$40,$20,$11,$0A,$04,$A4,$80,$41,$22,$14,$08,$A4,$01,$82,$44,$28,$10,$95,$01,$02,$04,$88,$50,$20,$86,$01,$02,$04,$08,$10,$A0,$40,$66,$02,$05,$08,$10,$20,$40,$80,$65,$04,$0A,$11,$20,$40,$80,$64,$08,$14,$22,$41,$80,$64,$10,$28,$44,$82,$01,$65,$20,$50,$88,$04,$02,$01,$66,$40,$A0,$10,$08,$04,$02,$01,$87,$80,$40,$20,$10,$08,$04,$02,$01,$96,$80,$40,$20,$10,$08,$04,$02,$A5,$80,$40,$20,$10,$08,$04,$B4,$80,$40,$20,$10,$08,$C3,$80,$40,$20,$10,$D2,$80,$40,$20,$E1,$80,$40,$F0,$80,$A5,$02,$05,$08,$10,$20,$40,$A5,$04,$0A,$11,$20,$40,$80,$A4,$08,$14,$22,$41,$80,$A4,$10,$28,$44,$82,$01,$A5,$20,$50,$88,$04,$02,$01,$A5,$40,$A0,$10,$08,$04,$02,$17,$01,$02,$04,$08,$10,$20,$40,$80,$07,$01,$02,$04,$08,$10,$20,$40,$80,$06,$02,$04,$08,$10,$20,$40,$80,$05,$04,$08,$10,$20,$40,$80,$04,$08,$10,$20,$40,$80,$03,$10,$20,$40,$80,$02,$20,$40,$80,$01,$40,$80,$00,$80,$00,$01,$01,$02,$01,$02,$04,$02,$01,$03,$08,$04,$02,$01,$04,$10,$08,$04,$02,$01,$05,$20,$10,$08,$04,$02,$01,$06,$40,$20,$10,$08,$04,$02,$01,$07,$80,$40,$20,$10,$08,$04,$02,$01,$17,$80,$40,$20,$10,$08,$04,$02,$01,$46,$80,$40,$20,$10,$08,$04,$03,$55,$80,$40,$20,$10,$08,$07,$64,$80,$40,$20,$10,$0F,$73,$80,$40,$20,$1F,$82,$80,$40,$3F,$91,$80,$7F,$A0,$FF,$91,$01,$FE,$82,$01,$02,$FC,$73,$01,$02,$04,$F8,$64,$01,$02,$04,$08,$F0,$55,$01,$02,$04,$08,$10,$E0,$46,$01,$02,$04,$08,$10,$20,$C0
+TERRINDEX:
+        FCB $00,$00,$00,$02,$00,$05,$00,$09,$00,$0E,$00,$14,$00,$1B,$00,$23,$00,$2C,$00,$35,$00,$3E,$00,$47,$00,$50,$00,$59,$00,$62,$00,$6A,$00,$71,$00,$77,$00,$7C,$00,$80,$00,$84,$00,$89,$00,$8F,$00,$96,$00,$9E,$00,$A7,$00,$B0,$00,$B9,$00,$C2,$00,$CB,$00,$D4,$00,$DC,$00,$E3,$00,$E9,$00,$EF,$00,$F6,$00,$FE,$01,$06,$01,$0D,$01,$13,$01,$19,$01,$20,$01,$28,$01,$31,$01,$39,$01,$40,$01,$46,$01,$4B,$01,$4F,$01,$52,$01,$54,$01,$5B,$01,$62,$01,$68,$01,$6E,$01,$75,$01,$7C,$01,$85,$01,$8E,$01,$96,$01,$9D,$01,$A3,$01,$A8,$01,$AC,$01,$AF,$01,$B1,$01,$B3,$01,$B6,$01,$BA,$01,$BF,$01,$C5,$01,$CC,$01,$D4,$01,$DD,$01,$E6,$01,$EE,$01,$F5,$01,$FB,$02,$00,$02,$04,$02,$07,$02,$09,$02,$0C,$02,$10,$02,$15,$02,$1B,$02,$22
+TVMAP:
+        FCB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+TRMAP:
+        FCB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+TNEED:
+        FCB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+TGRID0:
+        FCB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+TGRID1:
+        FCB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+TGRID2:
+TSCREEN:
+        FCB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+RADBASE:
+        FCB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$41,$32,$8C,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$02,$81,$7C,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$02,$81,$7C,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$04,$83,$78,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$04,$FB,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$20,$19,$C6,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$FF,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$FF,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$40,$A0,$1F,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$81,$7E,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$04,$03,$F8,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$10,$28,$C7,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$04,$0A,$F1,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$08,$F7,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$08,$94,$63,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$FF,$00
+RADBUF:
+        FCB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+RADOLD:
+        FCB $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+BUFFER:
+        FCB 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+TGRIDDELTA EQU $BFC0-TGRID0
+        END START

@@ -1,0 +1,13 @@
+Boot OK
+32 eight-enemy gameplay frames match pixels
+Eight separate targets and simultaneous abductions pass
+Eight mutations pass
+Two simultaneous explosions, ten frames; skipped allocations: [0, 0, 0, 0, 0, 0, 2, 0, 0, 0]
+Laser hit and explosion trigger pass
+Independent falls and mid-air catch pass
+All ten humans and eight aliens projected accurately onto radar
+48 scrolling frames: no scratch writes in scanner margins
+Interpreter only; no MAME or physical scan timing; no full V0.13b regression rerun.
+Eight laser kills, 300 updates, both directions: no enemy respawns; bursts expire normally.
+All ten humanoid IDs pass lookup, placement and loss.
+Landers select and abduct humanoids 9 and 10.

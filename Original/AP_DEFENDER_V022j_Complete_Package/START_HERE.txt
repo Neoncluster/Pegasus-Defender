@@ -1,0 +1,9 @@
+AAMBER PEGASUS DEFENDER — DEVELOPMENT BACKUP, 10 December 2026
+
+Current candidate: V0.22j X TEST. Original archived game files retained unchanged.
+The preceding V0.22i is included separately as a fallback. Both archives contain their own WAV, binary, assembly, build tools and historical test logs.
+
+Use 28 KiB expanded RAM. Load/run $5000 (G5000). Current binary: 27018 bytes, $5000–$B989, 566 bytes free before stack reservation.
+Controls: Q/A vertical, K/L reverse and thrust, Space fire/start/restart, M smart bomb, H hyperspace, X temporary planet-destruction test. No sound. Not Gold Master: retain X until user approval.
+
+Recovery verification: ZIP CRC checks passed on both original archives. V0.22j audited ASM was assembled again using the included independent assembler; all 27018 bytes matched the original binary and separately recovered library copy. Standalone ASM matched archive ASM. No new MAME or hardware tests were performed. Historical cassette and regression results are in the original package.

@@ -1,0 +1,7 @@
+Scenario | V0.16d instructions/update and PCG writes/update | V0.16e instructions/update and PCG writes/update
+idle 6052 97	idle 5938 46
+thrust 8102 185	thrust 8193 145
+fire 8698 185	fire 8786 145
+vertical 6111 105	vertical 6008 56
+crowded 10491 292	crowded 10558 201
+32 updates per case; averages of final 24 updates; no simulated CPU cycles, interrupts, or MAME timing. Crowded benchmark sets four nearby aliens; separate 15-nearby stress in RENDERING_RESULTS.txt.

@@ -1,0 +1,4 @@
+Left: 5 updates between shots, no blank refire update; release stops refiring: PASS
+Right: 5 updates between shots, no blank refire update; release stops refiring: PASS
+656 stationary enemy positions, both directions and wrap seam: no gaps in existing hit envelope: PASS
+820 beam placements at lower boundary during reversals: PASS

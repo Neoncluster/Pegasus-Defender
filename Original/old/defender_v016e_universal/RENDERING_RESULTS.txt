@@ -1,0 +1,6 @@
+Previous overlay cells retained through simulation: 197 references in 32 updates; cache and screen records consistent.
+Cockpit, final Thrust 2 and restored Thrust 3: PASS.
+128 low-flight, ground overlap, laser and cache-integrity updates: PASS.
+15-nearby-alien stress: frames with allocation failures, failed requests, peak occupancy: (16, 73, 41)
+V0.16d same stress: (27, 342, 35)
+240 paired baseline gameplay updates: identical flight, shots, 15 enemy contexts and humanoid state; each version matches its own artwork reference.

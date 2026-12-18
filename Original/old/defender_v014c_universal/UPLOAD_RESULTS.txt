@@ -1,0 +1,3 @@
+014b 2577 allocations; mean instructions per allocation: 252.8
+014c 2577 allocations; mean instructions per allocation: 103.4
+Every allocation restored the complete prior 64-cell terrain map before returning.

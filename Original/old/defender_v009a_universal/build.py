@@ -1,0 +1,371 @@
+from pathlib import Path
+import struct
+P=Path(__file__).resolve().parent; BASE=0x9000
+b=bytearray(); labels={}; fix=[]; listing=[]
+def label(n):
+ assert n not in labels; labels[n]=BASE+len(b); listing.append(n+':')
+def emit(s,*v): listing.append('        '+s); b.extend(v)
+def word(s,op,v):
+ a=len(b);emit(s,op,0,0)
+ if isinstance(v,str):fix.append((a+1,v,2,False))
+ else:b[a+1:a+3]=struct.pack('>H',v)
+def ext(s,op,v):word(s+' '+(f'${v:04X}' if isinstance(v,int) else '>'+v),op,v)
+def immw(s,op,v):word(s+' #'+(f'${v:04X}' if isinstance(v,int) else v),op,v)
+def br(s,op,n):
+ a=len(b);emit(s+' '+n,op,0);fix.append((a+1,n,1,True))
+def call(n):ext('JSR',0xBD,n)
+def i(s,op,v):emit(f'{s} #${v:02X}',op,v)
+def z(s,op):emit(s,op)
+def d(s,op,n):
+ a=len(b);emit(s+' <'+n,op,0);fix.append((a+1,n,1,False))
+def idx(s,op,p):emit(s,op,p)
+def data(n,vals):label(n);emit('FCB '+','.join(f'${v:02X}' for v in vals),*vals)
+ext('JMP',0x7e,'START')
+for n,v in [('XP',160),('YP',100),('FACE',0),('KEYS',0),('PHASE',0),('XORIG',0),('SHIFT',0),('VSHIFT',0),('ROWCNT',0),('COLCNT',0),('SCAN',0),('S0',0),('S1',0),('S2',0),('S3',0),('OLDVALID',0),('VEL',0),('FRAC',0),('CAM',0),('LASTCAM',255),('TCODE',0),('TCOUNT',0)]:data(n,[v])
+data('OLD',[0,0]);data('NEW',[0,0]);data('PTR',[0,0]);data('EXTPTR',[0,0]);data('BUFFPTR',[0,0]);data('CELL',[0,0]);data('LASOLD',[0,0]);data('LASCOL',[0]);data('LASY',[0]);data('LASDIR',[0]);data('LASACTIVE',[0]);data('LASCOUNT',[0])
+data('CARRY',[0]);data('HID',[0]);data('HX',[0]);data('HSHIFT',[0]);data('HROW',[0]);data('HCODE',[0]);data('HYOFF',[0]);data('TSTART',[0]);data('TEND',[0]);data('EX',[40]);data('EY',[48]);data('EDIR',[0]);data('EWAIT',[0]);data('EOLD',[0,0]);data('ESX',[0]);data('EROW',[0,0]);data('ETARGET',[0]);data('EABDUCT',[0]);data('H1LOST',[0]);data('H2LOST',[0]);data('ETX',[0]);data('ETY',[0]);
+for n in ['BAGE','BXWORLD','BYCENTER','BXCOUNT','BXLEFT','BXX','BYY','BXCODE','BXMASK','BTICK','MHELD']:data(n,[0])
+for n in ['BXPTR','BXCELL']:data(n,[0,0])
+label('START'); i('LDA',0x86,0x90);emit('TFR A,DP',0x1f,0x8b);immw('LDS',0xce,0xbdff) # LDS uses prefix, fix below
+# Replace LDU opcode with prefixed LDS; easier fix immediately
+b[-3:]=bytes([0x10,0xce,0xbd,0xff]);listing[-1]='        LDS #$BDFF'
+# exact SI PIA setup
+for val,ports in [(0,[0xe601,0xe603]),(255,[0xe600]),(15,[0xe602]),(4,[0xe601,0xe603]),(2,[0xe602])]:
+ i('LDA',0x86,val)
+ for port in ports:ext('STA',0xb7,port)
+# state reset; use blank glyph $20 initialized directly
+for n,v in [('XP',160),('YP',100),('FACE',0),('PHASE',0),('OLDVALID',0),('VEL',0),('FRAC',0),('CAM',0),('LASTCAM',255),('LASACTIVE',0),('CARRY',0),('EX',40),('EY',48),('EDIR',0),('EWAIT',0),('ETARGET',0),('EABDUCT',0),('H1LOST',0),('H2LOST',0)]:i('LDA',0x86,v);d('STA',0x97,n)
+d('CLR',0x0f,'LASOLD');emit('CLR <LASOLD+1',0x0f,0);fix.append((len(b)-1,'LASOLDLO',1,False))
+immw('LDX',0x8e,0);d('STX',0x9f,'EOLD');immw('LDX',0x8e,0xbe00);i('LDA',0x86,0x20)
+label('CLEAR');idx('STA ,X+',0xa7,0x80);immw('CMPX',0x8c,0xc000);br('BNE',0x26,'CLEAR')
+i('LDB',0xc6,0)
+label('BLANK');emit('TFR B,A',0x1f,0x98);z('COMA',0x43);ext('STA',0xb7,0xe600);i('LDA',0x86,255);ext('STA',0xb7,0xe200);z('INCB',0x5c);i('CMPB',0xc1,16);br('BNE',0x26,'BLANK')
+d('CLR',0x0f,'BAGE');d('CLR',0x0f,'BXCOUNT');d('CLR',0x0f,'MHELD');d('CLR',0x0f,'BTICK');call('TERRINIT');label('MAIN');call('BXERASE');call('BXADV');call('READKEYS');call('MOVE');call('PICKUP');call('LASERASE');call('EERASE');call('ESTEP');call('RENDER');call('LASER');call('BXTESTKEY');call('BXDRAW');d('INC',0x0c,'PHASE');call('DELAY');d('TST',0x0d,'BAGE');br('BEQ',0x27,'MAINNEXT');call('DELAY');label('MAINNEXT');br('BRA',0x20,'MAIN')
+label('READKEYS');z('CLRB',0x5f)
+for k,(pa,pb,mask,bit) in enumerate([(0xfd,2,0x40,17),(0xfe,2,0x40,18),(0xdf,0x0a,0x20,4),(0xbf,0x0a,0x20,8),(0xbf,2,0x10,32),(0xdf,2,0x20,64)]):
+ i('LDA',0x86,pa);ext('STA',0xb7,0xe600);i('LDA',0x86,pb);ext('STA',0xb7,0xe602);ext('LDA',0xb6,0xe602);i('BITA',0x85,mask);br('BNE',0x26,'K'+str(k));i('ORB',0xca,bit);label('K'+str(k))
+d('STB',0xd7,'KEYS');z('RTS',0x39)
+label('MOVE')
+# K/L select facing AND thrust; Q/A move vertically; space fires.
+d('LDA',0x96,'KEYS');i('BITA',0x85,1);br('BEQ',0x27,'FACE1');d('CLR',0x0f,'FACE');label('FACE1');d('LDA',0x96,'KEYS');i('BITA',0x85,2);br('BEQ',0x27,'VERT');i('LDA',0x86,1);d('STA',0x97,'FACE')
+label('VERT')
+# Two physical scanlines per update, saturating at the original limits.
+for k,(bit,bound,op,branch) in enumerate([(4,16,0x80,0x24),(8,250,0x8b,0x23)]):
+ d('LDA',0x96,'KEYS');i('BITA',0x85,bit);br('BEQ',0x27,'V'+str(k));d('LDA',0x96,'YP');i('SUBA' if k==0 else 'ADDA',op,2);i('CMPA',0x81,bound);br('BHS' if k==0 else 'BLS',branch,'VSTORE'+str(k));i('LDA',0x86,bound);label('VSTORE'+str(k));d('STA',0x97,'YP');label('V'+str(k))
+# Ease the hull toward the trailing side of the screen on a reversal.
+d('TST',0x0d,'FACE');br('BNE',0x26,'ANCHR');i('LDB',0xc6,160);br('BRA',0x20,'ANCH');label('ANCHR');i('LDB',0xc6,80);label('ANCH');d('CMPB',0xd1,'XP');br('BEQ',0x27,'ACCEL');br('BLO',0x25,'ANCHDEC');d('INC',0x0c,'XP');d('INC',0x0c,'XP');br('BRA',0x20,'ACCEL');label('ANCHDEC');d('DEC',0x0a,'XP');d('DEC',0x0a,'XP')
+# Signed velocity in quarter-pixels per update, capped at +/-16.
+label('ACCEL');d('LDA',0x96,'KEYS');i('BITA',0x85,16);br('BEQ',0x27,'DRAG');d('TST',0x0d,'FACE');br('BNE',0x26,'ACCR');d('LDA',0x96,'VEL');i('CMPA',0x81,0xf0);br('BEQ',0x27,'CAMSTEP');d('DEC',0x0a,'VEL');br('BRA',0x20,'CAMSTEP');label('ACCR');d('LDA',0x96,'VEL');i('CMPA',0x81,16);br('BEQ',0x27,'CAMSTEP');d('INC',0x0c,'VEL');br('BRA',0x20,'CAMSTEP')
+# Coasting friction: one quarter-pixel per update every fourth frame.
+label('DRAG');d('LDA',0x96,'PHASE');i('BITA',0x85,3);br('BNE',0x26,'CAMSTEP');d('LDA',0x96,'VEL');br('BEQ',0x27,'CAMSTEP');br('BMI',0x2b,'DRAGNEG');d('DEC',0x0a,'VEL');br('BRA',0x20,'CAMSTEP');label('DRAGNEG');d('INC',0x0c,'VEL')
+# Keep fractional position positive; arithmetic shift rounds signed steps down.
+label('CAMSTEP');d('LDA',0x96,'VEL');d('ADDA',0x9b,'FRAC');emit('PSHS A',0x34,0x02);i('ANDA',0x84,3);d('STA',0x97,'FRAC');emit('PULS A',0x35,0x02);z('ASRA',0x47);z('ASRA',0x47);d('ADDA',0x9b,'CAM');d('STA',0x97,'CAM');z('RTS',0x39)
+# Upload fixed terrain glyphs once. Top-left cell is scratch only during initialization.
+label('TERRINIT');immw('LDX',0x8e,'TERRGLYPHS');i('LDA',0x86,0x21);d('STA',0x97,'TCODE')
+label('TINIT0');d('LDA',0x96,'TCODE');ext('STA',0xb7,0xbe00);idx('LDA ,X+',0xa6,0x80);emit('TFR A,B',0x1f,0x89);i('ANDA',0x84,15);z('INCA',0x4c);d('STA',0x97,'TEND');z('LSRB',0x54);z('LSRB',0x54);z('LSRB',0x54);z('LSRB',0x54);d('STB',0xd7,'TSTART');d('ADDB',0xdb,'TEND');d('STB',0xd7,'TEND');z('CLRB',0x5f)
+label('TINIT1');emit('TFR B,A',0x1f,0x98);z('COMA',0x43);ext('STA',0xb7,0xe600);z('CLRA',0x4f);d('CMPB',0xd1,'TSTART');br('BLO',0x25,'TINITPUT');d('CMPB',0xd1,'TEND');br('BHS',0x24,'TINITPUT');idx('LDA ,X+',0xa6,0x80);label('TINITPUT');z('COMA',0x43);ext('STA',0xb7,0xe200);z('INCB',0x5c);i('CMPB',0xc1,16);br('BNE',0x26,'TINIT1');d('INC',0x0c,'TCODE');d('LDA',0x96,'TCODE');i('CMPA',0x81,0x78);br('BNE',0x26,'TINIT0');i('LDA',0x86,0x20);ext('STA',0xb7,0xbe00);i('LDA',0x86,255);ext('STA',0xb7,0xe600);z('RTS',0x39)
+# Refresh ground before overlays every frame. The world is 256 pixels; terrain repeats twice.
+label('TERRDRAW')
+for r in range(2):
+ immw('LDX',0x8e,0xbfc0+r*32);immw('LDY',0x8e,'TERRMAP'+str(r));b[-3:]=bytes([0x10,0x8e,0,0]);fix[-1]=(fix[-1][0]+1,*fix[-1][1:]);d('LDB',0xd6,'CAM');i('ANDB',0xc4,127);label('TDLOOP'+str(r));idx('LDA B,Y',0xa6,0xa5);idx('STA ,X+',0xa7,0x80);i('ADDB',0xcb,8);i('ANDB',0xc4,127);immw('CMPX',0x8c,0xbfc0+(r+1)*32);br('BNE',0x26,'TDLOOP'+str(r))
+z('RTS',0x39)
+# compose hull + exhaust in 4-byte wide, 32-row temporary raster
+label('RENDER');d('LDA',0x96,'XP');d('TST',0x0d,'FACE');br('BEQ',0x27,'ORIGOK');i('SUBA',0x80,9);label('ORIGOK');d('STA',0x97,'XORIG');i('ANDA',0x84,7);d('STA',0x97,'SHIFT');d('LDA',0x96,'YP');i('ANDA',0x84,15);d('STA',0x97,'VSHIFT')
+# screen address row*32+col
+d('LDA',0x96,'YP');i('ANDA',0x84,0xf0);z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);i('LDB',0xc6,32);z('MUL',0x3d);immw('ADDD',0xc3,0xbe00);emit('TFR D,X',0x1f,0x01);d('LDB',0xd6,'XORIG');z('LSRB',0x54);z('LSRB',0x54);z('LSRB',0x54);z('ABX',0x3a);d('STX',0x9f,'NEW')
+# Old ship is erased before the ground redraw and humanoid overlays.
+d('TST',0x0d,'OLDVALID');br('BEQ',0x27,'NOOLD');d('LDX',0x9e,'OLD');d('CMPX',0x9c,'NEW');br('BEQ',0x27,'NOOLD');i('LDA',0x86,0x20);call('FILL8');label('NOOLD');call('TERRDRAW');call('HUMANS');call('EDRAW')
+# clear buffer 128 bytes
+immw('LDX',0x8e,'BUFFER');i('LDB',0xc6,128);z('CLRA',0x4f);label('BUFCLR');idx('STA ,X+',0xa7,0x80);z('DECB',0x5a);br('BNE',0x26,'BUFCLR')
+# Y points at first visible raster line in buffer
+immw('LDY',0x8e,'BUFFER');b[-3:]=bytes([0x10,0x8e,0,0]);fix[-1]=(fix[-1][0]+1,*fix[-1][1:]);d('LDB',0xd6,'VSHIFT');z('ASLB',0x58);z('ASLB',0x58);emit('LEAY B,Y',0x31,0xa5)
+# select hull pointer and exhaust table (dir, thrust)
+immw('LDX',0x8e,'HULL_L');d('TST',0x0d,'FACE');br('BEQ',0x27,'HULL_OK');immw('LDX',0x8e,'HULL_R');label('HULL_OK');d('STX',0x9f,'PTR')
+immw('LDX',0x8e,'IDLE_L');d('TST',0x0d,'FACE');br('BEQ',0x27,'EXLEFT');immw('LDX',0x8e,'IDLE_R');label('EXLEFT');d('LDA',0x96,'KEYS');i('BITA',0x85,16);br('BEQ',0x27,'EXBASE');emit('LEAX 72,X',0x30,0x88,72);label('EXBASE');d('LDA',0x96,'PHASE');i('ANDA',0x84,3);i('LDB',0xc6,18);z('MUL',0x3d);emit('LEAX D,X',0x30,0x8b);d('STX',0x9f,'EXTPTR');i('LDA',0x86,6);d('STA',0x97,'ROWCNT')
+label('COMPOSE');d('LDX',0x9e,'PTR');
+for n in ['S0','S1','S2']:idx('LDA ,X+',0xa6,0x80);d('STA',0x97,n)
+d('STX',0x9f,'PTR');d('LDX',0x9e,'EXTPTR')
+for n in ['S0','S1','S2']:idx('LDA ,X+',0xa6,0x80);d('ORA',0x9a,n);d('STA',0x97,n)
+d('STX',0x9f,'EXTPTR');d('CLR',0x0f,'S3');d('LDB',0xd6,'SHIFT');br('BEQ',0x27,'SHIFTOK');label('SHIFTL');d('LSR',0x04,'S0');d('ROR',0x06,'S1');d('ROR',0x06,'S2');d('ROR',0x06,'S3');z('DECB',0x5a);br('BNE',0x26,'SHIFTL');label('SHIFTOK')
+for n in ['S0','S1','S2','S3']:d('LDA',0x96,n);idx('STA ,Y+',0xa7,0xa0)
+d('DEC',0x0a,'ROWCNT');br('BNE',0x26,'COMPOSE')
+# Add carried human directly below the hull; Y already points to row six.
+d('TST',0x0d,'CARRY');br('BEQ',0x27,'NOCARRYART');d('LDB',0xd6,'SHIFT');i('ADDB',0xcb,6);d('TST',0x0d,'FACE');br('BEQ',0x27,'CARRYART');i('ADDB',0xcb,9);label('CARRYART');call('HUMARTDRAW');label('NOCARRYART')
+# Select each glyph through its actual destination screen cell (SI barrier method).
+immw('LDX',0x8e,'BUFFER');d('STX',0x9f,'BUFFPTR');d('LDX',0x9e,'NEW');d('STX',0x9f,'CELL');i('LDA',0x86,1);d('STA',0x97,'COLCNT')
+label('UPLOAD');d('LDX',0x9e,'CELL');emit('LDY <BUFFPTR',0x10,0x9e,0);fix.append((len(b)-1,'BUFFPTR',1,False));call('UPLOADONE');d('LDX',0x9e,'BUFFPTR');idx('LEAX 1,X',0x30,1);d('LDA',0x96,'COLCNT');i('CMPA',0x81,4);br('BNE',0x26,'UPNEXT');emit('LEAX 60,X',0x30,0x88,60);label('UPNEXT');d('STX',0x9f,'BUFFPTR')
+d('LDX',0x9e,'CELL');idx('LEAX 1,X',0x30,1);d('LDA',0x96,'COLCNT');i('CMPA',0x81,4);br('BNE',0x26,'CELLNEXT');emit('LEAX 28,X',0x30,0x88,28);label('CELLNEXT');d('STX',0x9f,'CELL');immw('CMPX',0x8c,0xc000);br('BHS',0x24,'UPDONE');d('INC',0x0c,'COLCNT');d('LDA',0x96,'COLCNT');i('CMPA',0x81,9);br('BNE',0x26,'UPLOAD');label('UPDONE');i('LDA',0x86,255);ext('STA',0xb7,0xe600)
+d('LDX',0x9e,'NEW');d('STX',0x9f,'OLD');i('LDA',0x86,1);d('STA',0x97,'OLDVALID');z('RTS',0x39)
+# Merge existing terrain into 16-row, four-byte-stride buffer column.
+# Never mutate atlas glyphs. Caller assigns a unique dynamic glyph afterward.
+label('UPLOADONE');emit('PSHS X,Y',0x34,0x30);idx('LDA ,X',0xa6,0x84);i('CMPA',0x81,13);br('BLO',0x25,'NOMERGE');i('CMPA',0x81,0x20);br('BEQ',0x27,'NOMERGE');z('CLRB',0x5f)
+# Read existing glyph through the screen cell, exactly as SI GETROW does.
+label('MERGE');emit('TFR B,A',0x1f,0x98);z('COMA',0x43);ext('STA',0xb7,0xe600);emit('LDA $2400,X',0xa6,0x89,0x24,0x00);z('COMA',0x43);idx('ORA ,Y',0xaa,0xa4);idx('STA ,Y',0xa7,0xa4);idx('LEAY 4,Y',0x31,0x24);z('INCB',0x5c);i('CMPB',0xc1,16);br('BNE',0x26,'MERGE');label('NOMERGE');emit('PULS X,Y',0x35,0x30);d('LDA',0x96,'COLCNT');idx('STA ,X',0xa7,0x84);z('CLRB',0x5f)
+label('UPROW');emit('TFR B,A',0x1f,0x98);z('COMA',0x43);ext('STA',0xb7,0xe600);idx('LDA ,Y',0xa6,0xa4);z('COMA',0x43);emit('STA $2400,X',0xa7,0x89,0x24,0x00);idx('LEAY 4,Y',0x31,0x24);z('INCB',0x5c);i('CMPB',0xc1,16);br('BNE',0x26,'UPROW');z('RTS',0x39)
+label('FILL8');call('FILL4');immw('CMPX',0x8c,0xbfe0);br('BHS',0x24,'F8DONE')
+for off in [32,33,34,35]:emit(f'STA {off},X',0xa7,0x88,off)
+label('F8DONE');z('RTS',0x39)
+label('FILL4');idx('STA ,X',0xa7,0x84)
+for off in [1,2,3]:idx(f'STA {off},X',0xa7,off)
+z('RTS',0x39)
+# Erase last beam footprint (if one was visible), and force terrain refresh if necessary.
+label('LASERASE');d('LDX',0x9e,'LASOLD');br('BEQ',0x27,'LEDONE');i('LDA',0x86,0x20);call('FILL4');immw('CMPX',0x8c,0xbfc0);br('BLO',0x25,'LECLR');i('LDA',0x86,255);d('STA',0x97,'LASTCAM');label('LECLR');d('CLR',0x0f,'LASOLD');emit('CLR <LASOLD+1',0x0f,0);fix.append((len(b)-1,'LASOLDLO',1,False));label('LEDONE');z('RTS',0x39)
+# One travelling horizontal bolt, 32 pixels long, 16 pixels/update. Screen-space
+# for this test, independent of later turns; holding fire repeats after exit.
+label('LASER');d('TST',0x0d,'LASACTIVE');br('BEQ',0x27,'LASNEW');d('LDA',0x96,'LASCOL');d('TST',0x0d,'LASDIR');br('BEQ',0x27,'LASLEFT');i('ADDA',0x8b,2);br('BRA',0x20,'LASBOUND');label('LASLEFT');i('SUBA',0x80,2);label('LASBOUND');i('CMPA',0x81,28);br('BHI',0x22,'LASEND');d('STA',0x97,'LASCOL');br('BRA',0x20,'LASDRAW');label('LASEND');d('CLR',0x0f,'LASACTIVE');z('RTS',0x39)
+label('LASNEW');d('LDA',0x96,'KEYS');i('BITA',0x85,32);br('BEQ',0x27,'LASEND');d('LDA',0x96,'FACE');d('STA',0x97,'LASDIR');d('LDA',0x96,'XP');d('TST',0x0d,'LASDIR');br('BEQ',0x27,'LNEWL');i('ADDA',0x8b,14);label('LNEWL');z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);d('TST',0x0d,'LASDIR');br('BEQ',0x27,'LSUB');z('INCA',0x4c);br('BRA',0x20,'LSET');label('LSUB');i('SUBA',0x80,4);label('LSET');d('STA',0x97,'LASCOL');d('LDA',0x96,'YP');i('ADDA',0x8b,4);d('STA',0x97,'LASY');i('LDA',0x86,1);d('STA',0x97,'LASACTIVE')
+label('LASDRAW');call('EHIT');d('TST',0x0d,'LASACTIVE');br('BNE',0x26,'LASGO');z('RTS',0x39);label('LASGO');d('LDA',0x96,'LASY');i('ANDA',0x84,0xf0);z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);i('LDB',0xc6,32);z('MUL',0x3d);immw('ADDD',0xc3,0xbe00);emit('TFR D,X',0x1f,0x01);d('LDB',0xd6,'LASCOL');z('ABX',0x3a);d('STX',0x9f,'LASOLD');d('STX',0x9f,'CELL')
+# use ship's temporary buffer again; build one full 32-bit row at LASY mod 16.
+immw('LDX',0x8e,'BUFFER');i('LDB',0xc6,64);z('CLRA',0x4f);label('LBUFCLR');idx('STA ,X+',0xa7,0x80);z('DECB',0x5a);br('BNE',0x26,'LBUFCLR');immw('LDX',0x8e,'BUFFER');d('LDB',0xd6,'LASY');i('ANDB',0xc4,15);z('ASLB',0x58);z('ASLB',0x58);z('ABX',0x3a);i('LDA',0x86,255);call('FILL4');immw('LDX',0x8e,'BUFFER');d('STX',0x9f,'BUFFPTR');i('LDA',0x86,9);d('STA',0x97,'COLCNT')
+label('LUPLOAD');d('LDX',0x9e,'CELL');idx('LDA ,X',0xa6,0x84);i('CMPA',0x81,9);br('BLO',0x25,'LSKIP');emit('LDY <BUFFPTR',0x10,0x9e,0);fix.append((len(b)-1,'BUFFPTR',1,False));call('UPLOADONE');label('LSKIP');d('LDX',0x9e,'CELL');idx('LEAX 1,X',0x30,1);d('STX',0x9f,'CELL');d('LDX',0x9e,'BUFFPTR');idx('LEAX 1,X',0x30,1);d('STX',0x9f,'BUFFPTR');d('INC',0x0c,'COLCNT');d('LDA',0x96,'COLCNT');i('CMPA',0x81,13);br('BNE',0x26,'LUPLOAD');i('LDA',0x86,255);ext('STA',0xb7,0xe600);z('RTS',0x39)
+# Human 1 stands above the flat contour; human 2 is below the slope.
+# Same horizontal pickup tolerance as V0.05, with independent vertical thresholds.
+humans=[(112,242),(176,248)]
+label('PICKUP');d('TST',0x0d,'CARRY');br('BNE',0x26,'PICKDONE');d('LDA',0x96,'YP');i('CMPA',0x81,236);br('BLO',0x25,'PICKDONE');d('LDA',0x96,'XP');d('ADDA',0x9b,'CAM');i('ADDA',0x8b,7);i('SUBA',0x80,113);i('ADDA',0x8b,8);i('CMPA',0x81,16);br('BLS',0x23,'PICK1');i('SUBA',0x80,64);i('CMPA',0x81,16);br('BHI',0x22,'PICKDONE');d('LDA',0x96,'YP');i('CMPA',0x81,242);br('BLO',0x25,'PICKDONE');i('LDA',0x86,2);br('BRA',0x20,'PICKSET');label('PICK1');i('LDA',0x86,1);label('PICKSET');call('HAVAILABLE');br('BEQ',0x27,'PICKDONE');d('STA',0x97,'CARRY');label('PICKDONE');z('RTS',0x39)
+label('HUMANS')
+for hid,(wx,hy) in enumerate(humans,1):
+ for name,val in [('HID',hid),('HCODE',11+2*hid),('HX',wx),('HYOFF',4*(hy-240))]:i('LDA',0x86,val);d('STA',0x97,name)
+ call('HUMONE')
+z('RTS',0x39)
+label('HUMONE');d('LDA',0x96,'HID');call('HAVAILABLE');br('BNE',0x26,'HUMVISIBLE');z('RTS',0x39);label('HUMVISIBLE');d('LDA',0x96,'HX');d('SUBA',0x90,'CAM');d('STA',0x97,'HX');immw('LDX',0x8e,'BUFFER');i('LDB',0xc6,64);z('CLRA',0x4f);label('HCLR');idx('STA ,X+',0xa7,0x80);z('DECB',0x5a);br('BNE',0x26,'HCLR')
+# Human starts in the last character row, at its own vertical offset.
+immw('LDY',0x8e,'BUFFER');b[-3:]=bytes([0x10,0x8e,0,0]);fix[-1]=(fix[-1][0]+1,*fix[-1][1:]);d('LDB',0xd6,'HYOFF');emit('LEAY B,Y',0x31,0xa5);d('LDB',0xd6,'HX');i('ANDB',0xc4,7);call('HUMARTDRAW');immw('LDX',0x8e,0xbfe0);d('LDB',0xd6,'HX');z('LSRB',0x54);z('LSRB',0x54);z('LSRB',0x54);z('ABX',0x3a);d('STX',0x9f,'CELL');immw('LDY',0x8e,'BUFFER');b[-3:]=bytes([0x10,0x8e,0,0]);fix[-1]=(fix[-1][0]+1,*fix[-1][1:]);d('LDA',0x96,'HCODE');d('STA',0x97,'COLCNT');call('UPLOADONE');d('LDX',0x9e,'CELL');idx('LEAX 1,X',0x30,1);immw('CMPX',0x8c,0xc000);br('BNE',0x26,'HWRAP');immw('LDX',0x8e,0xbfe0);label('HWRAP');immw('LDY',0x8e,'BUFFER');b[-3:]=bytes([0x10,0x8e,0,0]);fix[-1]=(fix[-1][0]+1,*fix[-1][1:]);idx('LEAY 1,Y',0x31,0x21);d('INC',0x0c,'COLCNT');call('UPLOADONE');label('HUMDONE');z('RTS',0x39)
+# Y = buffer row, B = bit offset 0..22. Draw eight 3-pixel rows from supplied pixel grid.
+label('HUMARTDRAW');immw('LDX',0x8e,'HUMART');label('ART8');emit('TFR B,A',0x1f,0x98);i('ANDB',0xc4,7);d('STB',0xd7,'HSHIFT');z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);idx('LEAY A,Y',0x31,0xa6);i('LDA',0x86,8);d('STA',0x97,'HROW');label('HARTROW');idx('LDA ,X+',0xa6,0x80);z('CLRB',0x5f)
+# use a direct-page countdown, not B (B is the low raster byte).
+emit('PSHS A',0x34,2);d('LDA',0x96,'HSHIFT');d('STA',0x97,'SCAN');emit('PULS A',0x35,2);d('TST',0x0d,'SCAN');br('BEQ',0x27,'HARTPUT');label('HARTSHIFT');z('LSRA',0x44);z('RORB',0x56);d('DEC',0x0a,'SCAN');br('BNE',0x26,'HARTSHIFT');label('HARTPUT');idx('STD ,Y',0xed,0xa4);idx('LEAY 4,Y',0x31,0x24);d('DEC',0x0a,'HROW');br('BNE',0x26,'HARTROW');z('RTS',0x39)
+human_art=[0xc0,0x40,0x60,0xe0,0xe0,0xc0,0xc0,0xc0]
+data('HUMART',human_art)
+# Human availability: A=id -> A=id if standing, 0 otherwise. Flags follow A.
+label('HAVAILABLE');d('CMPA',0x91,'CARRY');br('BEQ',0x27,'HAVNO');d('CMPA',0x91,'EABDUCT');br('BEQ',0x27,'HAVNO');i('CMPA',0x81,1);br('BNE',0x26,'HAV2');d('TST',0x0d,'H1LOST');br('BNE',0x26,'HAVNO');br('BRA',0x20,'HAVYES');label('HAV2');d('TST',0x0d,'H2LOST');br('BNE',0x26,'HAVNO');label('HAVYES');i('CMPA',0x81,0);z('RTS',0x39);label('HAVNO');z('CLRA',0x4f);z('RTS',0x39)
+# Arcade-inspired stages (Williams defb6.src LANDS0/LANDG/LANDF):
+# cruise horizontally, align over a target, descend, lift, escape at ceiling.
+# One alien, pixel-rate tuning for Pegasus, no mutant or falling physics yet.
+label('ESTEP');d('TST',0x0d,'EWAIT');br('BEQ',0x27,'EFLY');d('CLR',0x0f,'EABDUCT');d('DEC',0x0a,'EWAIT');br('BNE',0x26,'ESTEND');i('LDA',0x86,48);d('STA',0x97,'EY');d('CLR',0x0f,'ETARGET');label('ESTEND');z('RTS',0x39)
+label('EFLY');d('TST',0x0d,'EABDUCT');br('BEQ',0x27,'ESELECT');ext('JMP',0x7e,'ELIFT')
+label('ESELECT');d('LDA',0x96,'ETARGET');br('BEQ',0x27,'ENEWT');call('HAVAILABLE');br('BNE',0x26,'ETSET')
+label('ENEWT');i('LDA',0x86,1);call('HAVAILABLE');br('BNE',0x26,'ETSET');i('LDA',0x86,2);call('HAVAILABLE');br('BNE',0x26,'ETSET');d('CLR',0x0f,'ETARGET');d('LDA',0x96,'PHASE');i('BITA',0x85,1);br('BNE',0x26,'ESTEND');d('INC',0x0c,'EX');z('RTS',0x39)
+label('ETSET');d('STA',0x97,'ETARGET');i('CMPA',0x81,1);br('BNE',0x26,'ET2');i('LDA',0x86,109);i('LDB',0xc6,235);br('BRA',0x20,'ETPOS');label('ET2');i('LDA',0x86,173);i('LDB',0xc6,241);label('ETPOS');d('STA',0x97,'ETX');d('STB',0xd7,'ETY');d('SUBA',0x90,'EX');br('BEQ',0x27,'EDESC');emit('PSHS A',0x34,2);d('LDA',0x96,'PHASE');i('BITA',0x85,1);br('BNE',0x26,'ENOMOVE');emit('PULS A',0x35,2);i('CMPA',0x81,128);br('BHS',0x24,'EXLEFTSTEP');d('INC',0x0c,'EX');br('BRA',0x20,'ECRUISE');label('EXLEFTSTEP');d('DEC',0x0a,'EX');br('BRA',0x20,'ECRUISE');label('ENOMOVE');emit('PULS A',0x35,2)
+# While cruising, seek a lower patrol altitude; descend fully only after alignment.
+label('ECRUISE');d('LDA',0x96,'PHASE');i('BITA',0x85,3);br('BNE',0x26,'EEND');i('LDA',0x86,180);br('BRA',0x20,'EVSTEP')
+label('EDESC');d('LDA',0x96,'EY');d('CMPA',0x91,'ETY');br('BEQ',0x27,'EGRAB');d('LDA',0x96,'PHASE');i('BITA',0x85,1);br('BNE',0x26,'EEND');d('LDA',0x96,'ETY')
+label('EVSTEP');d('CMPA',0x91,'EY');br('BEQ',0x27,'EEND');br('BLO',0x25,'EVUP');d('INC',0x0c,'EY');z('RTS',0x39);label('EVUP');d('DEC',0x0a,'EY');label('EEND');z('RTS',0x39)
+label('EGRAB');d('LDA',0x96,'ETARGET');d('STA',0x97,'EABDUCT');z('RTS',0x39)
+label('ELIFT');d('LDA',0x96,'PHASE');i('BITA',0x85,1);br('BNE',0x26,'ELEND');d('DEC',0x0a,'EY');d('LDA',0x96,'EY');i('CMPA',0x81,24);br('BHI',0x22,'ELEND');d('LDA',0x96,'EABDUCT');i('CMPA',0x81,1);br('BNE',0x26,'ELOST2');d('INC',0x0c,'H1LOST');br('BRA',0x20,'EESC');label('ELOST2');d('INC',0x0c,'H2LOST');label('EESC');d('CLR',0x0f,'EABDUCT');d('CLR',0x0f,'ETARGET');i('LDA',0x86,64);d('STA',0x97,'EWAIT');label('ELEND');z('RTS',0x39)
+# Next cell, wrapping within the same screen row. X only output; D clobbered.
+label('ENEXT');idx('LEAX 1,X',0x30,1);emit('TFR X,D',0x1f,0x10);i('ANDB',0xc4,31);br('BNE',0x26,'ENEND');emit('LEAX -32,X',0x30,0x88,0xe0);label('ENEND');z('RTS',0x39)
+# Erase old 2 x 2 footprint before the background and ship are redrawn.
+label('EERASE');d('LDX',0x9e,'EOLD');br('BEQ',0x27,'EEREND');i('LDA',0x86,0x20);idx('STA ,X',0xa7,0x84);call('ENEXT');i('LDA',0x86,0x20);idx('STA ,X',0xa7,0x84);d('LDX',0x9e,'EOLD');immw('CMPX',0x8c,0xbfe0);br('BHS',0x24,'EERCLR');emit('LEAX 32,X',0x30,0x88,32);idx('STA ,X',0xa7,0x84);call('ENEXT');i('LDA',0x86,0x20);idx('STA ,X',0xa7,0x84);label('EERCLR');immw('LDX',0x8e,0);d('STX',0x9f,'EOLD');label('EEREND');z('RTS',0x39)
+label('EDRAW');d('TST',0x0d,'EWAIT');br('BEQ',0x27,'EDVIS');z('RTS',0x39);label('EDVIS');d('LDA',0x96,'EX');d('SUBA',0x90,'CAM');d('STA',0x97,'ESX');immw('LDX',0x8e,'BUFFER');i('LDB',0xc6,128);z('CLRA',0x4f);label('ECLR');idx('STA ,X+',0xa7,0x80);z('DECB',0x5a);br('BNE',0x26,'ECLR')
+# Build a 2 x 2 raster in the existing 4-byte-stride buffer.
+emit('LDY #BUFFER',0x10,0x8e,0,0);fix.append((len(b)-2,'BUFFER',2,False));d('LDB',0xd6,'EY');i('ANDB',0xc4,15);z('ASLB',0x58);z('ASLB',0x58);idx('LEAY B,Y',0x31,0xa5);d('LDB',0xd6,'ESX');i('ANDB',0xc4,7);immw('LDX',0x8e,'EART');call('EARTDRAW');d('TST',0x0d,'EABDUCT');br('BEQ',0x27,'EARTDONE');d('LDB',0xd6,'ESX');i('ANDB',0xc4,7);i('ADDB',0xcb,3);call('HUMARTDRAW');label('EARTDONE');d('LDA',0x96,'EY');z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);i('LDB',0xc6,32);z('MUL',0x3d);immw('ADDD',0xc3,0xbe00);emit('TFR D,X',0x1f,0x01);d('LDB',0xd6,'ESX');z('LSRB',0x54);z('LSRB',0x54);z('LSRB',0x54);z('ABX',0x3a);d('STX',0x9f,'EOLD');d('STX',0x9f,'EROW');i('LDA',0x86,17);d('STA',0x97,'COLCNT')
+# Upload four unique glyphs; merge with any background (ship overlays later).
+for r in range(2):
+ if r:
+  d('LDX',0x9e,'EOLD');immw('CMPX',0x8c,0xbfe0);br('BHS',0x24,'EDEND');emit('LEAX 32,X',0x30,0x88,32);d('STX',0x9f,'EROW')
+ for col in range(2):
+  d('LDX',0x9e,'EROW')
+  if col:call('ENEXT')
+  emit('LDY #BUFFER'+(f'+{r*64+col}' if r*64+col else ''),0x10,0x8e,0,0);fix.append((len(b)-2,'EBUF'+str(r*64+col),2,False));call('UPLOADONE');d('INC',0x0c,'COLCNT')
+label('EDEND');i('LDA',0x86,255);ext('STA',0xb7,0xe600);z('RTS',0x39)
+# Hit test: beam is 32 pixels wide, lander 8x8. Modular x handles wrap.
+# A successful hit stops the bolt; the current lander image clears next frame.
+label('EHIT');d('TST',0x0d,'EWAIT');br('BNE',0x26,'EHEND');d('LDA',0x96,'LASY');d('SUBA',0x90,'EY');i('CMPA',0x81,7);br('BHS',0x24,'EHEND');d('LDA',0x96,'LASCOL');z('ASLA',0x48);z('ASLA',0x48);z('ASLA',0x48);emit('PSHS A',0x34,2);d('LDA',0x96,'ESX');idx('SUBA ,S+',0xa0,0xe0);i('ADDA',0x8b,8);i('CMPA',0x81,40);br('BHS',0x24,'EHEND');label('EDESTROY');call('BXSTART');i('LDA',0x86,64);d('STA',0x97,'EWAIT');d('CLR',0x0f,'ETARGET');d('CLR',0x0f,'LASACTIVE');label('EHEND');z('RTS',0x39)
+# Exact user grid: 9x7 pixels. Shift the 16-bit row; max shift 7 fits 2 cells.
+label('EARTDRAW');d('STB',0xd7,'HSHIFT');i('LDA',0x86,7);d('STA',0x97,'HROW');label('EAROW');idx('LDA ,X+',0xa6,0x80);idx('LDB ,X+',0xe6,0x80);emit('PSHS A',0x34,2);d('LDA',0x96,'HSHIFT');d('STA',0x97,'SCAN');emit('PULS A',0x35,2);d('TST',0x0d,'SCAN');br('BEQ',0x27,'EAPUT');label('EASHIFT');z('LSRA',0x44);z('RORB',0x56);d('DEC',0x0a,'SCAN');br('BNE',0x26,'EASHIFT');label('EAPUT');idx('STD ,Y',0xed,0xa4);idx('LEAY 4,Y',0x31,0x24);d('DEC',0x0a,'HROW');br('BNE',0x26,'EAROW');z('RTS',0x39)
+# Explosion: expand original 2x2 bitmap blocks, not random particles.
+# Age 1..15 spaces the blocks 2..27 pixels apart, with individual pixels unchanged.
+# World X wraps, Y clips, unique overlay codes are restored before next frame.
+def ldy(v):
+ immw('LDY',0x8e,v);b[-3:]=bytes([0x10,0x8e,0,0]);fix[-1]=(fix[-1][0]+1,*fix[-1][1:])
+label('BXTESTKEY');d('LDA',0x96,'KEYS');i('BITA',0x85,64);br('BNE',0x26,'BXKEYDOWN');d('CLR',0x0f,'MHELD');z('RTS',0x39);label('BXKEYDOWN');d('TST',0x0d,'MHELD');br('BNE',0x26,'BXKEYEND');d('INC',0x0c,'MHELD');d('TST',0x0d,'EWAIT');br('BNE',0x26,'BXKEYEND');call('EDESTROY');label('BXKEYEND');z('RTS',0x39)
+label('BXSTART');d('LDA',0x96,'EX');i('ADDA',0x8b,4);d('STA',0x97,'BXWORLD');d('LDA',0x96,'EY');i('ADDA',0x8b,2);d('STA',0x97,'BYCENTER');i('LDA',0x86,1);d('STA',0x97,'BAGE');d('CLR',0x0f,'BTICK');z('RTS',0x39)
+label('BXADV');d('TST',0x0d,'BAGE');br('BEQ',0x27,'BXADVEND');d('INC',0x0c,'BTICK');d('LDA',0x96,'BTICK');i('BITA',0x85,1);br('BNE',0x26,'BXADVEND');d('INC',0x0c,'BAGE');d('LDA',0x96,'BAGE');i('CMPA',0x81,16);br('BLO',0x25,'BXADVEND');d('CLR',0x0f,'BAGE');label('BXADVEND');z('RTS',0x39)
+label('BXERASE');d('TST',0x0d,'BXCOUNT');br('BEQ',0x27,'BXEREND');ldy('BXRECORD');label('BXERLOOP');idx('LDX ,Y',0xae,0xa4);idx('LDA 2,Y',0xa6,0x22);idx('STA ,X',0xa7,0x84);idx('LEAY 3,Y',0x31,0x23);d('DEC',0x0a,'BXCOUNT');br('BNE',0x26,'BXERLOOP');label('BXEREND');z('RTS',0x39)
+label('BXDRAW');d('LDA',0x96,'BAGE');br('BNE',0x26,'BXACTIVE');z('RTS',0x39);label('BXACTIVE');label('BXSPREAD');z('DECA',0x4a);i('LDB',0xc6,58);z('MUL',0x3d);immw('LDX',0x8e,'BXFRAMES');emit('LEAX D,X',0x30,0x8b);d('STX',0x9f,'BXPTR');i('LDA',0x86,29);d('STA',0x97,'BXLEFT');label('BXLOOP');d('LDX',0x9e,'BXPTR');idx('LDA ,X+',0xa6,0x80);d('ADDA',0x9b,'BXWORLD');d('SUBA',0x90,'CAM');d('STA',0x97,'BXX');idx('LDA ,X+',0xa6,0x80);d('STX',0x9f,'BXPTR');i('BITA',0x85,128);br('BNE',0x26,'BXYNEG');d('ADDA',0x9b,'BYCENTER');br('BHS',0x24,'BXYOK');br('BRA',0x20,'BXNEXT');label('BXYNEG');d('ADDA',0x9b,'BYCENTER');br('BHS',0x24,'BXNEXT');label('BXYOK');i('CMPA',0x81,16);br('BLO',0x25,'BXNEXT');d('STA',0x97,'BYY');call('BXPIX');label('BXNEXT');d('DEC',0x0a,'BXLEFT');br('BNE',0x26,'BXLOOP');i('LDA',0x86,255);ext('STA',0xb7,0xe600);z('RTS',0x39)
+# Find destination cell and copy its original glyph into a private slot once.
+label('BXPIX');d('LDA',0x96,'BXX');i('ANDA',0x84,7);immw('LDX',0x8e,'BXBIT');idx('LDA A,X',0xa6,0x86);d('STA',0x97,'BXMASK');d('LDA',0x96,'BYY');i('ANDA',0x84,0xf0);i('LDB',0xc6,2);z('MUL',0x3d);immw('ADDD',0xc3,0xbe00);emit('TFR D,X',0x1f,0x01);d('LDB',0xd6,'BXX');z('LSRB',0x54);z('LSRB',0x54);z('LSRB',0x54);z('ABX',0x3a);d('STX',0x9f,'BXCELL');idx('LDA ,X',0xa6,0x84);i('CMPA',0x81,120);br('BHS',0x24,'BXSET');i('CMPA',0x81,17);br('BLO',0x25,'BXALLOC');i('CMPA',0x81,32);br('BLO',0x25,'BXSET');label('BXALLOC');d('LDB',0xd6,'BXCOUNT');i('CMPB',0xc1,23);br('BLO',0x25,'BXSPACE');z('RTS',0x39);label('BXSPACE');emit('PSHS A',0x34,2);i('LDA',0x86,3);z('MUL',0x3d);ldy('BXRECORD');emit('LEAY D,Y',0x31,0xab);idx('STX ,Y',0xaf,0xa4);emit('PULS A',0x35,2);idx('STA 2,Y',0xa7,0x22);d('LDB',0xd6,'BXCOUNT');ldy('BXCODES');idx('LDA B,Y',0xa6,0xa5);d('STA',0x97,'BXCODE');d('INC',0x0c,'BXCOUNT');call('BXCOPY');label('BXSET');d('LDX',0x9e,'BXCELL');d('LDA',0x96,'BYY');i('ANDA',0x84,15);z('COMA',0x43);ext('STA',0xb7,0xe600);emit('LDA $2400,X',0xa6,0x89,0x24,0);z('COMA',0x43);d('ORA',0x9a,'BXMASK');z('COMA',0x43);emit('STA $2400,X',0xa7,0x89,0x24,0);z('RTS',0x39)
+label('BXCOPY');ldy('BXRAW');z('CLRB',0x5f);label('BXREAD');emit('TFR B,A',0x1f,0x98);z('COMA',0x43);ext('STA',0xb7,0xe600);emit('LDA $2400,X',0xa6,0x89,0x24,0);idx('STA ,Y+',0xa7,0xa0);z('INCB',0x5c);i('CMPB',0xc1,16);br('BNE',0x26,'BXREAD');d('LDA',0x96,'BXCODE');idx('STA ,X',0xa7,0x84);ldy('BXRAW');z('CLRB',0x5f);label('BXWRITE');emit('TFR B,A',0x1f,0x98);z('COMA',0x43);ext('STA',0xb7,0xe600);idx('LDA ,Y+',0xa6,0xa0);emit('STA $2400,X',0xa7,0x89,0x24,0);z('INCB',0x5c);i('CMPB',0xc1,16);br('BNE',0x26,'BXWRITE');z('RTS',0x39)
+data('BXBIT',[128>>i for i in range(8)]);data('BXCODES',list(range(17,32))+list(range(120,128)));data('BXRAW',[0]*16);data('BXRECORD',[0]*69)
+
+lander_rows=['001111100','011010110','011010110','001111100','001010100','010010010','100010001']
+lander_art=[int(r,2)<<7 for r in lander_rows]
+data('EART',b''.join(v.to_bytes(2,'big') for v in lander_art))
+burst_frames=[]
+for spacing in [2,3,4,5,7,9,11,13,15,17,19,21,23,25,27]:
+ pts=[((x//2-2)*spacing+x%2,(y//2-1)*spacing+y%2) for y,row in enumerate(lander_rows) for x,p in enumerate(row) if p=='1']
+ assert len(pts)==29
+ assert max(len({((x+a)%256//8,(y+b)//16) for x,y in pts}) for a in range(8) for b in range(16))<=23
+ burst_frames.append(pts)
+data('BXFRAMES',[v&255 for pts in burst_frames for p in pts for v in p])
+label('DELAY');emit('LDY #$0400',0x10,0x8e,4,0);label('WAIT');idx('LEAY -1,Y',0x31,0x3f);br('BNE',0x26,'WAIT');z('RTS',0x39)
+# user supplied pixel silhouette, cropped to 15x6, points left.
+hull=[{11,12},{10,11,12,13},{9,10,11,12,13,14},set(range(3,14)),set(range(15)),set(range(7,13))]
+# check original bounds: y2 x14..17 -> x10..13, y3 x13..18 -> x9..14, y4 x7..17 -> x3..13.
+# Exhaust is a temporary 5-row-high pattern, extends up to 9 pixels to right of left hull.
+idle=[['100','110','101','110','100'],['010','100','111','100','010'],['100','101','110','101','100'],['010','110','100','110','010']]
+thrust=[['110010000','101101000','111011011','101100100','110010000'],['101100000','111010100','110101101','101011000','100100000'],['110000000','101101010','111010101','110110000','101010000'],['101010000','110101000','111101011','101100100','110000000']]
+def pack(rows,rev=False):
+ return bytes(v for row in rows for v in sum(1<<(23-(23-x if rev else x)) for x in row).to_bytes(3,'big'))
+data('HULL_L',pack(hull));data('HULL_R',pack(hull,True))
+for rev,suff in [(False,'L'),(True,'R')]:
+ for name,frames in [('IDLE',idle),('THRUST',thrust)]:
+  out=b''.join(pack([set()]+[{15+x for x,p in enumerate(r) if p=='1'} for r in frame],rev) for frame in frames)
+  assert len(out)==72;data(name+'_'+suff,out)
+# Terrain atlas: all pixel alignments of a periodic 128-pixel landscape.
+heights=[]; height=250
+for count,slope in [(24,-1),(4,0),(12,1),(8,-1),(20,1),(8,0),(16,-1),(16,1),(20,0)]:
+ for _ in range(count):heights.append(height);height+=slope
+assert len(heights)==128 and height==250
+atlas={bytes(16):0x20}; maps=[]
+for row in [14,15]:
+ codes=[]
+ for x in range(128):
+  glyph=bytes(sum(128>>i for i in range(8) if heights[(x+i)%128]==y) for y in range(row*16,row*16+16))
+  if glyph not in atlas:atlas[glyph]=0x20+len(atlas)
+  codes.append(atlas[glyph])
+ maps.append(codes)
+assert len(atlas)==88 and max(atlas.values())==0x77
+for r,codes in enumerate(maps):data('TERRMAP'+str(r),codes)
+def compress(g):
+ start=next(i for i,v in enumerate(g) if v);end=max(i for i,v in enumerate(g) if v)+1
+ assert all(g[start:end]);return bytes([(start<<4)|(end-start-1)])+g[start:end]
+compressed=b''.join(compress(g) for g,c in atlas.items() if c!=0x20)
+p=0
+for g,c in atlas.items():
+ if c==0x20:continue
+ h=compressed[p];start=h>>4;count=(h&15)+1;p+=1
+ assert bytes(start)+compressed[p:p+count]+bytes(16-start-count)==g;p+=count
+assert p==len(compressed)
+data('TERRGLYPHS',compressed)
+# Host reference: reconstruct all 128 full views, pixel-for-pixel.
+reverse={c:g for g,c in atlas.items()}
+for cam in range(128):
+ for col in range(32):
+  for r in range(2):
+   glyph=reverse[maps[r][(cam+8*col)%128]]
+   for sy,bits in enumerate(glyph):
+    for px in range(8):assert bool(bits&(128>>px))==(heights[(cam+8*col+px)%128]==224+16*r+sy)
+label('BUFFER');emit('RMB 128',*([0]*128))
+# RMB raw assembler may not emit trailing zeros; use explicit bytes instead.
+listing[-1]='        FCB '+','.join(['0']*128)
+for off in (0,1,64,65):labels['EBUF'+str(off)]=labels['BUFFER']+off
+labels['LASOLDLO']=labels['LASOLD']+1
+for at,n,size,relative in fix:
+ v=labels[n]
+ if relative:
+  v-=BASE+at+1;assert -128<=v<=127,(n,v)
+ elif size==1:assert v>>8==0x90,(n,hex(v))
+ b[at:at+size]=(v&((1<<(8*size))-1)).to_bytes(size,'big')
+assert BASE+len(b)<=0xbd00,hex(BASE+len(b))
+(P/'defender_v009a.bin').write_bytes(b)
+(P/'defender_v009a.asm').write_text('; Defender graphics test V0.09a; direct Pegasus hardware, based on supplied SI source.\n        ORG $9000\n        SETDP $90\n'+'\n'.join(listing)+'\n        END START\n')
+# Reference geometry checks: all alignments, direction, states and phases; bounds of screen footprints.
+for face in [0,1]:
+ for frames in [idle,thrust]:
+  for frame in frames:
+   rows=[hull[0]]+[hull[y+1]|{15+x for x,p in enumerate(r) if p=='1'} for y,r in enumerate(frame)]
+   for xs in range(8):
+    for ys in range(16):
+     buf=bytearray(128)
+     for yy,row in enumerate(rows):
+      row={23-x for x in row} if face else row
+      val=sum(1<<(31-x-xs) for x in row);buf[(yy+ys)*4:(yy+ys+1)*4]=val.to_bytes(4,'big')
+     reconstructed={(x,y) for y in range(32) for x in range(32) if buf[y*4+x//8]&(128>>(x%8))}
+     assert reconstructed=={((23-x if face else x)+xs,y+ys) for y,row in enumerate(rows) for x in row}
+for x in range(80,161):
+ for y in range(16,251):
+  for face in (0,1):
+   col=(x-9*face)//8; row=y//16
+   assert 0<=col<=27 and 1<=row<=15 and 0xbe00+min(row+1,15)*32+col+3<0xc000
+print(f'{len(b)} bytes, ${BASE:04X}-${BASE+len(b)-1:04X}; 2048 geometry cases pass; screen footprint bounds pass')
+print('Labels:',labels)
+
+# Destination pointer traversal and mapped PCG write addresses, all allowed positions.
+for x in range(80,161):
+ for y in range(16,251):
+  for face in (0,1):
+   base=0xbe00+(y//16)*32+(x-9*face)//8
+   cell=base; buf=0
+   for code in range(1,5 if y//16==15 else 9):
+    off=((code-1)//4)*32+(code-1)%4
+    assert cell==base+off and 0xbe00<=cell<0xc000
+    assert 0xe200<=cell+0x2400<0xe400
+    assert buf==((code-1)//4)*64+(code-1)%4
+    assert buf+15*4<128
+    cell+=1+(28 if code==4 else 0)
+    buf+=1+(60 if code==4 else 0)
+print('38,070 position/direction cases: all eight upload destinations and buffer indices pass')
+# Verify signed fixed-point camera arithmetic across every valid state.
+for v in range(-16,17):
+ for f in range(4):
+  for cam in range(256):
+   total=(v+f)&255; signed=total if total<128 else total-256
+   newcam=(cam+(signed>>2))&255; newfrac=total&3
+   assert (newcam*4+newfrac)%1024==(cam*4+f+v)%1024
+print('33,792 signed camera arithmetic cases pass; 128 terrain views pass')
+
+# Verify keyboard scan constants against MAME Pegasus matrix (active low,
+# low nibble shifted to PB4..7 when control bit 3 is set).
+key_matrix={'K':(1,0x40),'L':(0,0x40),'Q':(5,0x02),'A':(6,0x02),'SPACE':(6,0x10),'M':(5,0x20)}
+scan=[(0xfd,2,0x40,17),(0xfe,2,0x40,18),(0xdf,0x0a,0x20,4),(0xbf,0x0a,0x20,8),(0xbf,2,0x10,32),(0xdf,2,0x20,64)]
+import itertools
+for flags in itertools.product([0,1],repeat=6):
+ ports=[255]*8;expected=0
+ for (row,mask),flag,(_,_,_,bit) in zip(key_matrix.values(),flags,scan):
+  if flag:ports[row]&=~mask;expected|=bit
+ result=0
+ for pa,pb,mask,bit in scan:
+  read=255
+  for row in range(8):
+   if not pa&(1<<row):read&=ports[row]
+  if pb&8:read=(read<<4)&255
+  if not read&mask:result|=bit
+ assert expected==result
+print('64 keyboard combinations pass against MAME matrix model')
+# Simulate the screen/PCG overlay lifecycle, including terrain restoration,
+# stationary animation, reversals, bottom row clipping, and laser overlap.
+import random
+rng=random.Random(6809);screen=[0x20]*512;glyphs=dict(reverse);old=None;oldlaser=None;lastcam=None
+def terrain(cam):
+ return [0x20]*448+[maps[r][(cam+8*c)%128] for r in range(2) for c in range(32)]
+def footprint(x,y,face):
+ base=(y//16)*32+(x-9*face)//8
+ return [base+r*32+c for r in range(min(2,16-y//16)) for c in range(4)]
+for t in range(5000):
+ x=rng.randrange(80,161);y=rng.choice([rng.randrange(16,251),207,208,223,224,239,240,250]);face=rng.randrange(2);cam=rng.randrange(128) if t%3==0 else (lastcam if lastcam is not None else 0)
+ if t%5==0 and old is not None:x,y,face=lastpos
+ cells=footprint(x,y,face);base=cells[0];bg=terrain(cam)
+ if oldlaser is not None:
+  for cell in oldlaser:screen[cell]=0x20
+  if oldlaser[0]>=448:lastcam=None
+ if old is not None:
+  if old[0]>=416:lastcam=None
+  if old[0]!=base:
+   for cell in old:screen[cell]=0x20
+ screen[448:]=bg[448:];lastcam=cam
+ # Arbitrary raster bytes exercise bitwise OR and restoration independently
+ # of the already exhaustively checked hull geometry.
+ expected=[reverse[c] for c in bg]
+ for code,cell in enumerate(cells,1):
+  raster=bytes(rng.randrange(256) for _ in range(16));existing=screen[cell]
+  glyphs[code]=bytes(a|b for a,b in zip(raster,reverse[existing])) if 0x21<=existing<=0x77 else raster
+  expected[cell]=bytes(a|b for a,b in zip(raster,expected[cell]));screen[cell]=code
+ laser=None
+ if t%3:
+  ly=rng.randrange(20,255);lc=rng.randrange(29);laser=[(ly//16)*32+lc+c for c in range(4)]
+  for code,cell in enumerate(laser,9):
+   if screen[cell]<9:continue
+   raster=bytes(255 if r==ly%16 else 0 for r in range(16));existing=screen[cell]
+   glyphs[code]=bytes(a|b for a,b in zip(raster,reverse[existing])) if 0x21<=existing<=0x77 else raster
+   expected[cell]=bytes(a|b for a,b in zip(raster,expected[cell]));screen[cell]=code
+ assert all(glyphs[c]==e for c,e in zip(screen,expected)),(t,x,y,face,cam)
+ old=cells;oldlaser=laser;lastpos=(x,y,face)
+for x in range(80,161):
+ for face in range(2):
+  col=(x+14)//8+1 if face else x//8-4
+  assert 0<=col<=28
+  while 0<=col<=28:
+   assert col+3<32
+   col+=2 if face else -2
+print('5,000 sequential terrain/ship/laser overlay reference frames pass; laser column bounds pass')

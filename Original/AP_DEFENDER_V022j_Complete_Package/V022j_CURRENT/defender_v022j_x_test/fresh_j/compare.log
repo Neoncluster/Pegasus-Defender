@@ -1,0 +1,5 @@
+scroll 48 identical full frames and game states; instructions 490333 490110
+combat 48 identical full frames and game states; instructions 758146 756181
+explosions 48 identical full frames and game states; instructions 965943 963951
+reversal 48 identical full frames and game states; instructions 444122 443859
+64/128 byte clears exact, adjacent bytes and Y/U preserved: PASS

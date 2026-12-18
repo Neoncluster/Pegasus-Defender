@@ -1,0 +1,10 @@
+Exact approved static geometry, native sprites, score, bombs and wave positions; no stray pixels: PASS
+99 wave indicators, two-cell boundary: PASS
+Unchanged radar refresh performs zero UDG writes: PASS
+Camera 0: 44 unique dynamic allocations, 33 terrain loans, correct safe release and unchanged HUD: PASS
+Camera 1151: 38 unique dynamic allocations, 27 terrain loans, correct safe release and unchanged HUD: PASS
+Camera 73: 44 unique dynamic allocations, 33 terrain loans, correct safe release and unchanged HUD: PASS
+Camera 2047: 44 unique dynamic allocations, 33 terrain loans, correct safe release and unchanged HUD: PASS
+Camera 199: 44 unique dynamic allocations, 33 terrain loans, correct safe release and unchanged HUD: PASS
+Camera 1200: 41 unique dynamic allocations, 30 terrain loans, correct safe release and unchanged HUD: PASS
+Effect clipping protects complete 32-line reserved HUD band: PASS

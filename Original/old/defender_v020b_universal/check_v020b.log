@@ -1,0 +1,5 @@
+912 combinations of signed braking, fractional position and phase: PASS
+Full-speed braking in 28 updates, opposite thrust reversal in 7 to zero, unchanged max speed: PASS
+Last Lander laser kill retires Baiter without points; clears shots/mines; 191-update frozen summary and correct next-wave bonus: PASS
+Pending required enemy prevents premature clear; pending Baiter cancels at wave clear: PASS
+Wave-end rescue can be safely delivered before summary freezes controls: PASS

@@ -1,0 +1,631 @@
+from pathlib import Path
+import struct
+P=Path(__file__).resolve().parent; BASE=0x5000
+b=bytearray(); labels={}; fix=[]; listing=[]
+def label(n):
+ assert n not in labels; labels[n]=BASE+len(b); listing.append(n+':')
+def emit(s,*v): listing.append('        '+s); b.extend(v)
+def word(s,op,v):
+ a=len(b);emit(s,op,0,0)
+ if isinstance(v,str):fix.append((a+1,v,2,False))
+ else:b[a+1:a+3]=struct.pack('>H',v)
+def ext(s,op,v):word(s+' '+(f'${v:04X}' if isinstance(v,int) else '>'+v),op,v)
+def immw(s,op,v):word(s+' #'+(f'${v:04X}' if isinstance(v,int) else v),op,v)
+def br(s,op,n):
+ a=len(b);emit(s+' '+n,op,0);fix.append((a+1,n,1,True))
+def call(n):ext('JSR',0xBD,n)
+def i(s,op,v):emit(f'{s} #${v:02X}',op,v)
+def z(s,op):emit(s,op)
+def d(s,op,n):
+ a=len(b);emit(s+' <'+n,op,0);fix.append((a+1,n,1,False))
+def idx(s,op,p):emit(s,op,p)
+WORLD={'CAM','EX','ETX','H1X','H2X','FX','BXWORLD','HX','MDX','H3X','H4X'} | {f'H{k}X' for k in range(5,11)}
+def data(n,vals):
+ if n in WORLD and len(vals)==1: vals=list(int(vals[0]).to_bytes(2,'big'))
+ label(n);emit('FCB '+','.join(f'${v:02X}' for v in vals),*vals)
+def ld(n):d('LDD',0xdc,n)
+def st(n):d('STD',0xdd,n)
+def plus(n):d('ADDD',0xd3,n)
+def minus(n):d('SUBD',0x93,n)
+def add(v):immw('ADDD',0xc3,v&65535)
+def cmp(v):emit(f'CMPD #${v:04X}',0x10,0x83,v>>8,v&255)
+def wrap():i('ANDA',0x84,7)
+def player(offset=0):z('CLRA',0x4f);d('LDB',0xd6,'XP');plus('CAM');add(offset);wrap()
+def distance(n,offset=14):player(offset);minus(n);wrap();cmp(16)
+def step(n,delta):ld(n);add(delta);wrap();st(n)
+def signextend_a():emit('TFR A,B',0x1f,0x89);emit('SEX',0x1d)
+def screenpos(n):ld(n);minus('CAM');call('VISIBLE')
+def uploadclip():call('CLIPUPLOAD')
+def ldy(n):emit('LDY #'+n,0x10,0x8e,0,0);fix.append((len(b)-2,n,2,False))
+def sty_dp(n):emit('STY <'+n,0x10,0x9f,0);fix.append((len(b)-1,n,1,False))
+def ldy_dp(n):emit('LDY <'+n,0x10,0x9e,0);fix.append((len(b)-1,n,1,False))
+ext('JMP',0x7e,'START')
+for n,v in [('XP',160),('YP',100),('FACE',0),('KEYS',0),('PHASE',0),('XORIG',0),('SHIFT',0),('VSHIFT',0),('ROWCNT',0),('COLCNT',0),('SCAN',0),('S0',0),('S1',0),('S2',0),('S3',0),('OLDVALID',0),('VEL',0),('FRAC',0),('CAM',0),('LASTCAM',255),('TCODE',0),('TCOUNT',0)]:data(n,[v])
+data('OLD',[0,0]);data('NEW',[0,0]);data('PTR',[0,0]);data('EXTPTR',[0,0]);data('BUFFPTR',[0,0]);data('CELL',[0,0]);data('LASOLD',[0,0]);data('LASCOL',[0]);data('LASY',[0]);data('LASDIR',[0]);data('LASACTIVE',[0]);data('LASCOUNT',[0])
+data('CARRY',[0]);data('HID',[0]);data('HX',[0]);data('HSHIFT',[0]);data('HROW',[0]);data('HCODE',[0]);data('HYOFF',[0]);data('TSTART',[0]);data('TEND',[0]);data('EX',[40]);data('EY',[48]);data('EDIR',[0]);data('EWAIT',[0]);data('EOLD',[0,0]);data('ESX',[0]);data('EROW',[0,0]);data('ETARGET',[0]);data('EABDUCT',[0]);data('H1LOST',[0]);data('H2LOST',[0]);data('ETX',[0]);data('ETY',[0]);
+for n in ['BAGE','BXWORLD','BYCENTER','BXCOUNT','BXLEFT','BXX','BYY','BXCODE','BXMASK']:data(n,[0])
+for n in ['BXPTR','BXCELL']:data(n,[0,0])
+for n,v in [('H1X',112),('H2X',1200),('FALLID',0),('FX',0),('FY',0),('ARMED',0),('RESCUES',0),('SAFEID',0),('DROPY',0),('EMUT',0),('MDX',0)]:data(n,[v])
+data('FOLD',[0,0]);data('EDGE',[0]);data('TSHIFT',[0]);data('TBLOCK',[0]);data('HPOS',[0,0]);data('VISIBLEEN',[0]);data('HSX',[0])
+for n in ['RCAM','RTDEST','RRBUF','RROLD','RRCELL','RRNEXT']:data(n,[0,0])
+for n in ['TVIRT','TPHYS','TEVICT','RRY','RRX','RRMASK','RRCODE','RRDIRTY','TMISS']:data(n,[0])
+data('H3X',[560]);data('H4X',[1760]);data('H3LOST',[0]);data('H4LOST',[0]);data('EINDEX',[0]);data('OVY',[0,0]);data('OVMISS',[0]);data('HTMP',[0]);data('HTRY',[0]);data('TARGTMP',[0]);
+for k in range(5,11):data(f'H{k}X',[0]);data(f'H{k}LOST',[0])
+data('HIDX',[0]);
+for n in ['LIVES','DEATH','WAVE','WAVETIME','SHOTIDX','FIREIDX','SHOTY','SHOTDX','SHOTDY','SHOTTTL','PBY','SHOTCOOL','RESTARTARM']:data(n,[0])
+for n in ['SHOTX','PBX']:data(n,[0,0])
+data('HMAP',[0]*11);data('TMAP',[0]*11)
+label('START'); i('LDA',0x86,0x50);emit('TFR A,DP',0x1f,0x8b);immw('LDS',0xce,0xbdff) # LDS uses prefix, fix below
+# Replace LDU opcode with prefixed LDS; easier fix immediately
+b[-3:]=bytes([0x10,0xce,0xbd,0xff]);listing[-1]='        LDS #$BDFF'
+# exact SI PIA setup
+for val,ports in [(0,[0xe601,0xe603]),(255,[0xe600]),(15,[0xe602]),(4,[0xe601,0xe603]),(2,[0xe602])]:
+ i('LDA',0x86,val)
+ for port in ports:ext('STA',0xb7,port)
+# state reset; use blank glyph $20 initialized directly
+for n,v in [('XP',160),('YP',100),('FACE',0),('PHASE',0),('OLDVALID',0),('VEL',0),('FRAC',0),('CAM',0),('LASTCAM',255),('LASACTIVE',0),('CARRY',0),('EX',40),('EY',48),('EDIR',0),('EWAIT',0),('ETARGET',0),('EABDUCT',0),('H1LOST',0),('H2LOST',0)]:(immw('LDD',0xcc,v),st(n)) if n in WORLD else (i('LDA',0x86,v),d('STA',0x97,n))
+d('CLR',0x0f,'LASOLD');emit('CLR <LASOLD+1',0x0f,0);fix.append((len(b)-1,'LASOLDLO',1,False))
+immw('LDX',0x8e,0);d('STX',0x9f,'EOLD');immw('LDX',0x8e,0xbe00);i('LDA',0x86,0x20)
+label('CLEAR');idx('STA ,X+',0xa7,0x80);immw('CMPX',0x8c,0xc000);br('BNE',0x26,'CLEAR')
+i('LDB',0xc6,0)
+label('BLANK');emit('TFR B,A',0x1f,0x98);z('COMA',0x43);ext('STA',0xb7,0xe600);i('LDA',0x86,255);ext('STA',0xb7,0xe200);z('INCB',0x5c);i('CMPB',0xc1,16);br('BNE',0x26,'BLANK')
+for n,v in [('H1X',112),('H2X',1200),('FALLID',0),('FX',0),('FY',0),('ARMED',0),('RESCUES',0),('SAFEID',0),('DROPY',0),('EMUT',0),('MDX',0)]:(immw('LDD',0xcc,v),st(n)) if n in WORLD else (i('LDA',0x86,v),d('STA',0x97,n))
+immw('LDX',0x8e,0);d('STX',0x9f,'FOLD');d('CLR',0x0f,'BAGE');d('CLR',0x0f,'BXCOUNT');call('TERRINIT');call('RADARINIT');call('SHIPINIT');call('MULTIINIT');call('GAMEINIT');call('BUILDHMAP');label('MAIN');call('BXERASE');d('CLR',0x0f,'OVMISS');call('READKEYS');call('PLAYERSTEP');call('ALLFSTEP');call('BUILDHMAP');call('PLAYERPICKUP');call('LASERASE');call('ALLSTEP');call('DAMAGE');call('SHOTSTEP');call('PLAYERDRAW');call('PLAYERBURST');call('HUMANS');call('ALLDRAW');call('SHOTDRAW');call('ALLBURST');call('RADARTICK');call('WAVECHECK');call('RESTARTCHECK');d('INC',0x0c,'PHASE');call('DELAY');br('BRA',0x20,'MAIN')
+label('READKEYS');z('CLRB',0x5f)
+for k,(pa,pb,mask,bit) in enumerate([(0xfd,2,0x40,17),(0xfe,2,0x40,18),(0xdf,0x0a,0x20,4),(0xbf,0x0a,0x20,8),(0xbf,2,0x10,32)]):
+ i('LDA',0x86,pa);ext('STA',0xb7,0xe600);i('LDA',0x86,pb);ext('STA',0xb7,0xe602);ext('LDA',0xb6,0xe602);i('BITA',0x85,mask);br('BNE',0x26,'K'+str(k));i('ORB',0xca,bit);label('K'+str(k))
+d('STB',0xd7,'KEYS');z('RTS',0x39)
+label('MOVE')
+# K/L select facing AND thrust; Q/A move vertically; space fires.
+d('LDA',0x96,'KEYS');i('BITA',0x85,1);br('BEQ',0x27,'FACE1');d('CLR',0x0f,'FACE');label('FACE1');d('LDA',0x96,'KEYS');i('BITA',0x85,2);br('BEQ',0x27,'VERT');i('LDA',0x86,1);d('STA',0x97,'FACE')
+label('VERT')
+# Four physical scanlines per update, saturating at the original limits.
+for k,(bit,bound,op,branch) in enumerate([(4,32,0x80,0x24),(8,250,0x8b,0x23)]):
+ d('LDA',0x96,'KEYS');i('BITA',0x85,bit);br('BEQ',0x27,'V'+str(k));d('LDA',0x96,'YP');i('SUBA' if k==0 else 'ADDA',op,4);i('CMPA',0x81,bound);br('BHS' if k==0 else 'BLS',branch,'VSTORE'+str(k));i('LDA',0x86,bound);label('VSTORE'+str(k));d('STA',0x97,'YP');label('V'+str(k))
+# Ease the hull toward the trailing side of the screen on a reversal.
+d('TST',0x0d,'FACE');br('BNE',0x26,'ANCHR');i('LDB',0xc6,160);br('BRA',0x20,'ANCH');label('ANCHR');i('LDB',0xc6,80);label('ANCH');d('CMPB',0xd1,'XP');br('BEQ',0x27,'ACCEL');br('BLO',0x25,'ANCHDEC');d('INC',0x0c,'XP');d('INC',0x0c,'XP');br('BRA',0x20,'ACCEL');label('ANCHDEC');d('DEC',0x0a,'XP');d('DEC',0x0a,'XP')
+# Signed velocity in quarter-pixels per update, capped at +/-16.
+label('ACCEL');d('LDA',0x96,'KEYS');i('BITA',0x85,16);br('BEQ',0x27,'DRAG');d('TST',0x0d,'FACE');br('BNE',0x26,'ACCR');d('LDA',0x96,'VEL');i('CMPA',0x81,0xf0);br('BEQ',0x27,'CAMSTEP');d('DEC',0x0a,'VEL');br('BRA',0x20,'CAMSTEP');label('ACCR');d('LDA',0x96,'VEL');i('CMPA',0x81,16);br('BEQ',0x27,'CAMSTEP');d('INC',0x0c,'VEL');br('BRA',0x20,'CAMSTEP')
+# Coasting friction: one quarter-pixel per update every fourth frame.
+label('DRAG');d('LDA',0x96,'PHASE');i('BITA',0x85,3);br('BNE',0x26,'CAMSTEP');d('LDA',0x96,'VEL');br('BEQ',0x27,'CAMSTEP');br('BMI',0x2b,'DRAGNEG');d('DEC',0x0a,'VEL');br('BRA',0x20,'CAMSTEP');label('DRAGNEG');d('INC',0x0c,'VEL')
+# Keep fractional position positive; arithmetic shift rounds signed steps down.
+label('CAMSTEP');d('LDA',0x96,'VEL');d('ADDA',0x9b,'FRAC');emit('PSHS A',0x34,0x02);i('ANDA',0x84,3);d('STA',0x97,'FRAC');emit('PULS A',0x35,0x02);z('ASRA',0x47);z('ASRA',0x47);signextend_a();plus('CAM');wrap();st('CAM');z('RTS',0x39)
+# Upload initial 63 nonblank resident terrain glyphs. Unrolled glyph upload
+# is also used by the cache, through the intended terrain cell.
+label('TERRINIT');immw('LDX',0x8e,'TERRGLYPHS');emit('LDY #$BE00',0x10,0x8e,0xbe,0);i('LDA',0x86,0x21);d('STA',0x97,'TCODE')
+label('TINIT0');d('LDA',0x96,'TCODE');idx('STA ,Y',0xa7,0xa4);call('TUPLOAD');d('INC',0x0c,'TCODE');d('LDA',0x96,'TCODE');i('CMPA',0x81,0x60);br('BNE',0x26,'TINIT0');i('LDA',0x86,0x20);idx('STA ,Y',0xa7,0xa4);z('RTS',0x39)
+# X points at 16 pre-inverted bytes, Y selects the screen cell.
+# Unrolled writes minimise the time a newly assigned glyph is visible incomplete.
+label('TUPLOAD')
+for row in range(16):
+ i('LDA',0x86,255-row);ext('STA',0xb7,0xe600);idx('LDA ,X+',0xa6,0x80);emit('STA $2400,Y',0xa7,0xa9,0x24,0)
+i('LDA',0x86,255);ext('STA',0xb7,0xe600);z('RTS',0x39)
+# Terrain cache: 64 physical slots (including blank) for 88 virtual glyphs.
+# Cache plan is recalculated on camera change; copy physical screen map every update.
+label('TERRDRAW');ld('CAM');emit('CMPD <RCAM',0x10,0x93,0);fix.append((len(b)-1,'RCAM',1,False));br('BEQ',0x27,'TCOPY');st('RCAM');call('TERRPLAN')
+label('TCOPY');immw('LDX',0x8e,'TSCREEN')
+emit('LDY #$BFC0',0x10,0x8e,0xbf,0xc0);label('TCOPYLOOP');
+for _ in range(8):idx('LDD ,X++',0xec,0x81);idx('STD ,Y++',0xed,0xa1)
+immw('CMPX',0x8c,'TSCREENEND');br('BNE',0x26,'TCOPYLOOP');z('RTS',0x39)
+label('TERRPLAN');d('CLR',0x0f,'TMISS');ld('CAM');i('ANDB',0xc4,7);d('STB',0xd7,'TSHIFT');ld('CAM')
+for _ in range(3):z('LSRA',0x44);z('RORB',0x56)
+d('STB',0xd7,'TBLOCK');immw('LDU',0xce,'TVMAP')
+for r in range(2):
+ immw('LDX',0x8e,'TGRID'+str(r));ldy('WORLDBLOCKS');z('CLRA',0x4f);d('LDB',0xd6,'TBLOCK');idx('LEAY D,Y',0x31,0xab);label('TDLOOP'+str(r));idx('LDA ,Y+',0xa6,0xa0);d('ADDA',0x9b,'TSHIFT');i('ANDA',0x84,127);emit('PSHS Y',0x34,0x20);ldy('TERRMAP'+str(r));idx('LDA A,Y',0xa6,0xa6);idx('STA ,X',0xa7,0x84);idx('LDA A,U',0xa6,0xc6);emit('STA 64,X',0xa7,0x88,64);br('BNE',0x26,'THIT'+str(r));d('INC',0x0c,'TMISS');label('THIT'+str(r));emit('PULS Y',0x35,0x20);idx('LEAX 1,X',0x30,1);immw('CMPX',0x8c,'TGRID'+str(r+1));br('BNE',0x26,'TDLOOP'+str(r))
+d('TST',0x0d,'TMISS');br('BNE',0x26,'TMISSPLAN');z('RTS',0x39);label('TMISSPLAN');immw('LDX',0x8e,'TNEED');i('LDB',0xc6,128);z('CLRA',0x4f);label('TNCLR');idx('STA ,X+',0xa7,0x80);z('DECB',0x5a);br('BNE',0x26,'TNCLR');immw('LDX',0x8e,'TGRID0');ldy('TNEED');i('LDB',0xc6,1);label('TNMARK');idx('LDA ,X+',0xa6,0x80);idx('STB A,Y',0xe7,0xa6);immw('CMPX',0x8c,'TGRID2');br('BNE',0x26,'TNMARK');
+# Protect glyphs still referenced by the old visible terrain until the new map is committed.
+immw('LDX',0x8e,0xbfc0);ldy('TRMAP');i('LDB',0xc6,1);label('TPIN');idx('LDA ,X+',0xa6,0x80);i('CMPA',0x81,0x21);br('BLO',0x25,'TPNEXT');i('CMPA',0x81,0x60);br('BHS',0x24,'TPNEXT');idx('LDA A,Y',0xa6,0xa6);emit('PSHS X',0x34,0x10);immw('LDX',0x8e,'TNEED');idx('STB A,X',0xe7,0x86);emit('PULS X',0x35,0x10);label('TPNEXT');immw('CMPX',0x8c,0xc000);br('BNE',0x26,'TPIN')
+immw('LDX',0x8e,'TGRID0');d('STX',0x9f,'RTDEST');label('TRESOLVE');d('LDX',0x9e,'RTDEST');idx('LDA ,X',0xa6,0x84);d('STA',0x97,'TVIRT');immw('LDX',0x8e,'TVMAP');idx('LDA A,X',0xa6,0x86);br('BNE',0x26,'TFOUND');call('TALLOC');label('TFOUND');d('LDX',0x9e,'RTDEST');emit('STA 64,X',0xa7,0x88,64);idx('LEAX 1,X',0x30,1);d('STX',0x9f,'RTDEST');immw('CMPX',0x8c,'TGRID2');br('BNE',0x26,'TRESOLVE');z('RTS',0x39)
+# Evict a resident not required anywhere in the upcoming view. Round robin.
+label('TALLOC');label('TASLOT');d('LDA',0x96,'TEVICT');i('ADDA',0x8b,1);i('CMPA',0x81,0x60);br('BLO',0x25,'TAWRAP');i('LDA',0x86,0x21);label('TAWRAP');d('STA',0x97,'TEVICT');immw('LDX',0x8e,'TRMAP');idx('LDA A,X',0xa6,0x86);immw('LDX',0x8e,'TNEED');idx('LDB A,X',0xe6,0x86);br('BNE',0x26,'TASLOT');immw('LDX',0x8e,'TVMAP');z('CLRB',0x5f);idx('STB A,X',0xe7,0x86);d('LDA',0x96,'TVIRT');d('LDB',0xd6,'TEVICT');idx('STB A,X',0xe7,0x86);immw('LDX',0x8e,'TRMAP');idx('STA B,X',0xa7,0x85)
+# Resolve direct 16-byte bitmap. Restore the previous screen code as soon as
+# the upload finishes, before the new terrain map is committed by TCOPY.
+i('SUBA',0x80,0x21);i('LDB',0xc6,16);z('MUL',0x3d);immw('LDX',0x8e,'TERRGLYPHS');idx('LEAX D,X',0x30,0x8b);ldy_dp('RTDEST');emit('LEAY TGRIDDELTA,Y',0x31,0xa9,0,0);fix.append((len(b)-2,'TGRIDDELTA',2,False));idx('LDA ,Y',0xa6,0xa4);emit('PSHS A',0x34,2);d('LDA',0x96,'TEVICT');idx('STA ,Y',0xa7,0xa4);call('TUPLOAD');emit('PULS A',0x35,2);idx('STA ,Y',0xa7,0xa4);d('LDA',0x96,'TEVICT');z('RTS',0x39)
+# Raw 16 contiguous scanlines, non-inverted. X destination cell, Y source.
+label('RAWUPLOAD');z('CLRB',0x5f);label('RAWLOOP');emit('TFR B,A',0x1f,0x98);z('COMA',0x43);ext('STA',0xb7,0xe600);idx('LDA ,Y+',0xa6,0xa0);z('COMA',0x43);emit('STA $2400,X',0xa7,0x89,0x24,0);z('INCB',0x5c);i('CMPB',0xc1,16);br('BNE',0x26,'RAWLOOP');i('LDA',0x86,255);ext('STA',0xb7,0xe600);z('RTS',0x39)
+# Reset cache state and scanner on every START (including reload without reset).
+label('RADARINIT');immw('LDX',0x8e,'TVMAP');z('CLRB',0x5f);label('RCINIT');emit('TFR B,A',0x1f,0x98);i('ANDA',0x84,127);i('CMPA',0x81,0x20);br('BLO',0x25,'RCZERO');i('CMPA',0x81,0x60);br('BLO',0x25,'RCPUT');label('RCZERO');z('CLRA',0x4f);label('RCPUT');idx('STA ,X+',0xa7,0x80);emit('STA 127,X',0xa7,0x89,0,127);z('INCB',0x5c);br('BNE',0x26,'RCINIT');immw('LDD',0xcc,0xffff);st('RCAM');i('LDA',0x86,0x20);d('STA',0x97,'TEVICT');immw('LDX',0x8e,'RADOLD');i('LDA',0x86,255);z('CLRB',0x5f);label('ROINIT');idx('STA ,X+',0xa7,0x80);z('DECB',0x5a);br('BNE',0x26,'ROINIT');z('RTS',0x39)
+# Every fourth update: static terrain at 1:16 scale, world markers and viewport.
+label('RADARTICK');d('LDA',0x96,'PHASE');i('BITA',0x85,3);br('BEQ',0x27,'RADAR');z('RTS',0x39)
+label('RADAR');immw('LDX',0x8e,'RADBASE');ldy('RADBUF');label('RBASELOOP');idx('LDD ,X++',0xec,0x81);idx('STD ,Y++',0xed,0xa1);immw('CMPX',0x8c,'RADBUF');br('BNE',0x26,'RBASELOOP')
+# viewport ends, top and bottom ticks. World wraps independently of viewport.
+for offset in [0,255]:
+ for yy in [0,1,2,15]:
+  i('LDA',0x86,yy);d('STA',0x97,'RRY');ld('CAM');add(offset);wrap();call('RPOINT')
+# player is a two-pixel cross/bright marker, scaled height.
+d('TST',0x0d,'DEATH');br('BNE',0x26,'RNPLAYER');d('LDA',0x96,'YP');call('RY');player(6);call('RPOINT');d('DEC',0x0a,'RRY');player(6);call('RPOINT');d('INC',0x0c,'RRY');player(22);call('RPOINT');label('RNPLAYER')
+# standing humans, a distinct two-row marker at ground level.
+i('LDA',0x86,1);d('STA',0x97,'HIDX');label('RHLOOP');d('LDA',0x96,'HIDX');call('HAVAILABLE');br('BEQ',0x27,'RHNO');i('LDA',0x86,13);d('STA',0x97,'RRY');d('LDA',0x96,'HIDX');call('HGETX');call('RPOINT');d('INC',0x0c,'RRY');d('LDA',0x96,'HIDX');call('HGETX');call('RPOINT');label('RHNO');d('INC',0x0c,'HIDX');d('LDA',0x96,'HIDX');i('CMPA',0x81,11);br('BLO',0x25,'RHLOOP')
+# carried human, falling human, and abducting/active enemy, even offscreen.
+d('TST',0x0d,'CARRY');br('BEQ',0x27,'RNCARRY');d('LDA',0x96,'YP');call('RY');d('INC',0x0c,'RRY');player(6);call('RPOINT');label('RNCARRY')
+call('ALLRADAR')
+# Compare each tile against previous contents; upload only changed tiles.
+immw('LDX',0x8e,'RADBUF');d('STX',0x9f,'RRBUF');immw('LDX',0x8e,'RADOLD');d('STX',0x9f,'RROLD');immw('LDX',0x8e,0xbe08);d('STX',0x9f,'RRCELL');i('LDA',0x86,0x60);d('STA',0x97,'RRCODE');label('RTILE');d('LDX',0x9e,'RROLD');emit('LEAX 16,X',0x30,0x88,16);d('STX',0x9f,'RRNEXT');emit('LEAX -16,X',0x30,0x88,240);ldy_dp('RRBUF');d('CLR',0x0f,'RRDIRTY');label('RTCMP');idx('LDD ,Y++',0xec,0xa1);emit('CMPD ,X',0x10,0xa3,0x84);br('BEQ',0x27,'RTSAME');d('INC',0x0c,'RRDIRTY');label('RTSAME');idx('STD ,X++',0xed,0x81);d('CMPX',0x9c,'RRNEXT');br('BNE',0x26,'RTCMP');d('STX',0x9f,'RROLD');d('LDX',0x9e,'RRCELL');d('LDA',0x96,'RRCODE');idx('STA ,X',0xa7,0x84);d('TST',0x0d,'RRDIRTY');br('BEQ',0x27,'RTSKIP');ldy_dp('RRBUF');call('RAWUPLOAD');label('RTSKIP');d('LDX',0x9e,'RRBUF');emit('LEAX 16,X',0x30,0x88,16);d('STX',0x9f,'RRBUF');d('LDX',0x9e,'RRCELL');idx('LEAX 1,X',0x30,1);d('STX',0x9f,'RRCELL');d('INC',0x0c,'RRCODE');d('LDA',0x96,'RRCODE');i('CMPA',0x81,0x70);br('BNE',0x26,'RTILE');z('RTS',0x39)
+# Y mapping: physical scanlines -> scanner row 1..14.
+label('RY');z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);z('DECA',0x4a);d('STA',0x97,'RRY');z('RTS',0x39)
+# D world X, RRY row. Map to a bit in a column-major 128x16 raster.
+label('RPOINT');wrap()
+for _ in range(4):z('LSRA',0x44);z('RORB',0x56)
+d('STB',0xd7,'RRX');i('ANDB',0xc4,7);immw('LDX',0x8e,'BXBIT');idx('LDA B,X',0xa6,0x85);d('STA',0x97,'RRMASK');d('LDB',0xd6,'RRX');i('ANDB',0xc4,0x78);z('ASLB',0x58);d('ADDB',0xdb,'RRY');immw('LDX',0x8e,'RADBUF');z('ABX',0x3a);idx('LDA ,X',0xa6,0x84);d('ORA',0x9a,'RRMASK');idx('STA ,X',0xa7,0x84);z('RTS',0x39)
+# D = world minus camera. B is screen x modulo 256. EDGE identifies clipped cells.
+label('VISIBLE');d('CLR',0x0f,'EDGE');wrap();br('BEQ',0x27,'VISRIGHT');i('CMPA',0x81,7);br('BNE',0x26,'VISNO');i('CMPB',0xc1,248);br('BLO',0x25,'VISNO');i('LDA',0x86,1);d('STA',0x97,'EDGE');br('BRA',0x20,'VISYES');label('VISRIGHT');i('CMPB',0xc1,248);br('BLO',0x25,'VISYES');i('LDA',0x86,2);d('STA',0x97,'EDGE');label('VISYES');i('LDA',0x86,1);z('RTS',0x39);label('VISNO');z('CLRA',0x4f);z('RTS',0x39)
+# Never draw the wrapped half of an edge sprite on the opposite screen edge.
+label('CLIPUPLOAD');d('LDA',0x96,'EDGE');br('BEQ',0x27,'CLIPGO');emit('TFR X,D',0x1f,0x10);i('ANDB',0xc4,31);d('LDA',0x96,'EDGE');i('CMPA',0x81,1);br('BNE',0x26,'CLIPR');i('CMPB',0xc1,31);br('BEQ',0x27,'CLIPEND');br('BRA',0x20,'CLIPGO');label('CLIPR');i('CMPB',0xc1,0);br('BEQ',0x27,'CLIPEND');label('CLIPGO');ext('JMP',0x7e,'OVTILE');label('CLIPEND');z('RTS',0x39)
+# compose hull + exhaust in 4-byte wide, 32-row temporary raster
+label('RENDER');d('LDA',0x96,'XP');d('TST',0x0d,'FACE');br('BEQ',0x27,'ORIGOK');i('SUBA',0x80,9);label('ORIGOK');d('STA',0x97,'XORIG');i('ANDA',0x84,7);d('STA',0x97,'SHIFT');d('LDA',0x96,'YP');i('ANDA',0x84,15);d('STA',0x97,'VSHIFT')
+# screen address row*32+col
+d('LDA',0x96,'YP');i('ANDA',0x84,0xf0);z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);i('LDB',0xc6,32);z('MUL',0x3d);immw('ADDD',0xc3,0xbe00);emit('TFR D,X',0x1f,0x01);d('LDB',0xd6,'XORIG');z('LSRB',0x54);z('LSRB',0x54);z('LSRB',0x54);z('ABX',0x3a);d('STX',0x9f,'NEW')
+# Old ship is erased before the ground redraw and humanoid overlays.
+d('TST',0x0d,'OLDVALID');br('BEQ',0x27,'NOOLD');d('LDX',0x9e,'OLD');d('CMPX',0x9c,'NEW');br('BEQ',0x27,'NOOLD');i('LDA',0x86,0x20);call('FILL8');label('NOOLD');call('TERRDRAW')
+# clear buffer 128 bytes
+call('CLEARBUF128')
+# Y points at first visible raster line in buffer
+immw('LDY',0x8e,'BUFFER');b[-3:]=bytes([0x10,0x8e,0,0]);fix[-1]=(fix[-1][0]+1,*fix[-1][1:]);d('LDB',0xd6,'VSHIFT');z('ASLB',0x58);z('ASLB',0x58);emit('LEAY B,Y',0x31,0xa5)
+# select hull pointer and exhaust table (dir, thrust)
+immw('LDX',0x8e,'HULL_L');d('TST',0x0d,'FACE');br('BEQ',0x27,'HULL_OK');immw('LDX',0x8e,'HULL_R');label('HULL_OK');d('STX',0x9f,'PTR')
+immw('LDX',0x8e,'IDLE_L');d('TST',0x0d,'FACE');br('BEQ',0x27,'EXLEFT');immw('LDX',0x8e,'IDLE_R');label('EXLEFT');d('LDA',0x96,'KEYS');i('BITA',0x85,16);br('BEQ',0x27,'EXBASE');emit('LEAX 72,X',0x30,0x88,72);label('EXBASE');d('LDA',0x96,'PHASE');i('ANDA',0x84,3);i('LDB',0xc6,18);z('MUL',0x3d);emit('LEAX D,X',0x30,0x8b);d('STX',0x9f,'EXTPTR');i('LDA',0x86,6);d('STA',0x97,'ROWCNT')
+label('COMPOSE');d('LDX',0x9e,'PTR');
+for n in ['S0','S1','S2']:idx('LDA ,X+',0xa6,0x80);d('STA',0x97,n)
+d('STX',0x9f,'PTR');d('LDX',0x9e,'EXTPTR')
+for n in ['S0','S1','S2']:idx('LDA ,X+',0xa6,0x80);d('ORA',0x9a,n);d('STA',0x97,n)
+d('STX',0x9f,'EXTPTR');d('CLR',0x0f,'S3');d('LDB',0xd6,'SHIFT');br('BEQ',0x27,'SHIFTOK');label('SHIFTL');d('LSR',0x04,'S0');d('ROR',0x06,'S1');d('ROR',0x06,'S2');d('ROR',0x06,'S3');z('DECB',0x5a);br('BNE',0x26,'SHIFTL');label('SHIFTOK')
+for n in ['S0','S1','S2','S3']:d('LDA',0x96,n);idx('STA ,Y+',0xa7,0xa0)
+d('DEC',0x0a,'ROWCNT');br('BNE',0x26,'COMPOSE')
+# Add carried human directly below the hull; Y already points to row six.
+d('TST',0x0d,'CARRY');br('BEQ',0x27,'NOCARRYART');d('LDB',0xd6,'SHIFT');i('ADDB',0xcb,6);d('TST',0x0d,'FACE');br('BEQ',0x27,'CARRYART');i('ADDB',0xcb,9);label('CARRYART');call('HUMARTDRAW');label('NOCARRYART')
+# Select each glyph through its actual destination screen cell (SI barrier method).
+immw('LDX',0x8e,'BUFFER');d('STX',0x9f,'BUFFPTR');d('LDX',0x9e,'NEW');d('STX',0x9f,'CELL');i('LDA',0x86,1);d('STA',0x97,'COLCNT')
+label('UPLOAD');d('LDX',0x9e,'CELL');emit('LDY <BUFFPTR',0x10,0x9e,0);fix.append((len(b)-1,'BUFFPTR',1,False));call('UPLOADONE');d('LDX',0x9e,'BUFFPTR');idx('LEAX 1,X',0x30,1);d('LDA',0x96,'COLCNT');i('CMPA',0x81,4);br('BNE',0x26,'UPNEXT');emit('LEAX 60,X',0x30,0x88,60);label('UPNEXT');d('STX',0x9f,'BUFFPTR')
+d('LDX',0x9e,'CELL');idx('LEAX 1,X',0x30,1);d('LDA',0x96,'COLCNT');i('CMPA',0x81,4);br('BNE',0x26,'CELLNEXT');emit('LEAX 28,X',0x30,0x88,28);label('CELLNEXT');d('STX',0x9f,'CELL');immw('CMPX',0x8c,0xc000);br('BHS',0x24,'UPDONE');d('INC',0x0c,'COLCNT');d('LDA',0x96,'COLCNT');i('CMPA',0x81,9);br('BNE',0x26,'UPLOAD');label('UPDONE');i('LDA',0x86,255);ext('STA',0xb7,0xe600)
+d('LDX',0x9e,'NEW');d('STX',0x9f,'OLD');i('LDA',0x86,1);d('STA',0x97,'OLDVALID');z('RTS',0x39)
+# Merge existing terrain into 16-row, four-byte-stride buffer column.
+# Never mutate atlas glyphs. Caller assigns a unique dynamic glyph afterward.
+label('UPLOADONE');emit('PSHS X,Y',0x34,0x30);idx('LDA ,X',0xa6,0x84);i('CMPA',0x81,13);br('BLO',0x25,'NOMERGE');i('CMPA',0x81,0x20);br('BEQ',0x27,'NOMERGE');z('CLRB',0x5f)
+# Read existing glyph through the screen cell, exactly as SI GETROW does.
+label('MERGE');emit('TFR B,A',0x1f,0x98);z('COMA',0x43);ext('STA',0xb7,0xe600);emit('LDA $2400,X',0xa6,0x89,0x24,0x00);z('COMA',0x43);idx('ORA ,Y',0xaa,0xa4);idx('STA ,Y',0xa7,0xa4);idx('LEAY 4,Y',0x31,0x24);z('INCB',0x5c);i('CMPB',0xc1,16);br('BNE',0x26,'MERGE');label('NOMERGE');emit('PULS X,Y',0x35,0x30);d('LDA',0x96,'COLCNT');idx('STA ,X',0xa7,0x84);z('CLRB',0x5f)
+# Dedicated ship/laser glyphs 1..12: maintain an exact shadow, update only changed rows.
+# Initialised on every START; no other renderer writes these glyphs.
+label('UPROW');d('LDB',0xd6,'COLCNT');z('DECB',0x5a);i('LDA',0x86,16);z('MUL',0x3d);immw('LDU',0xce,'SHIPSHADOW');idx('LEAU D,U',0x33,0xcb)
+for row in range(16):
+ off=row*4
+ if off<=15:idx(f'LDA {off},Y',0xa6,0x20+off)
+ else:emit(f'LDA {off},Y',0xa6,0xa8,off)
+ idx(f'CMPA {row},U',0xa1,0x40+row);br('BEQ',0x27,'UPC'+str(row));idx(f'STA {row},U',0xa7,0x40+row);z('COMA',0x43);i('LDB',0xc6,255-row);ext('STB',0xf7,0xe600);emit('STA $2400,X',0xa7,0x89,0x24,0);label('UPC'+str(row))
+z('RTS',0x39)
+# Initialise both physical glyphs and shadow to blank, before the game loop.
+label('SHIPINIT');immw('LDX',0x8e,'SHIPSHADOW');immw('LDD',0xcc,0);label('SHZ');idx('STD ,X++',0xed,0x81);immw('CMPX',0x8c,'SHIPSHADOWEND');br('BNE',0x26,'SHZ');immw('LDX',0x8e,0xbe00);i('LDA',0x86,1);d('STA',0x97,'COLCNT');label('SHINITLOOP');d('LDA',0x96,'COLCNT');idx('STA ,X',0xa7,0x84);ldy('SHIPSHADOW');call('RAWUPLOAD');d('INC',0x0c,'COLCNT');d('LDA',0x96,'COLCNT');i('CMPA',0x81,13);br('BNE',0x26,'SHINITLOOP');i('LDA',0x86,32);idx('STA ,X',0xa7,0x84);z('RTS',0x39)
+# Unrolled word stores avoid the byte-at-a-time clear loops.
+label('CLEARBUF128');immw('LDX',0x8e,'BUFFER');immw('LDD',0xcc,0)
+for _ in range(32):idx('STD ,X++',0xed,0x81)
+br('BRA',0x20,'CLEARBUFHALF');label('CLEARBUF64');immw('LDX',0x8e,'BUFFER');immw('LDD',0xcc,0);label('CLEARBUFHALF')
+for _ in range(32):idx('STD ,X++',0xed,0x81)
+z('RTS',0x39)
+label('FILL8');call('FILL4');immw('CMPX',0x8c,0xbfe0);br('BHS',0x24,'F8DONE')
+for off in [32,33,34,35]:emit(f'STA {off},X',0xa7,0x88,off)
+label('F8DONE');z('RTS',0x39)
+label('FILL4');idx('STA ,X',0xa7,0x84)
+for off in [1,2,3]:idx(f'STA {off},X',0xa7,off)
+z('RTS',0x39)
+# Erase last beam footprint (if one was visible), and force terrain refresh if necessary.
+label('LASERASE');d('LDX',0x9e,'LASOLD');br('BEQ',0x27,'LEDONE');i('LDA',0x86,0x20);call('FILL4');immw('CMPX',0x8c,0xbfc0);br('BLO',0x25,'LECLR');i('LDA',0x86,255);d('STA',0x97,'LASTCAM');label('LECLR');d('CLR',0x0f,'LASOLD');emit('CLR <LASOLD+1',0x0f,0);fix.append((len(b)-1,'LASOLDLO',1,False));label('LEDONE');z('RTS',0x39)
+# One travelling horizontal bolt, 32 pixels long, 16 pixels/update. Screen-space
+# for this test, independent of later turns; holding fire repeats after exit.
+label('LASER');d('TST',0x0d,'LASACTIVE');br('BEQ',0x27,'LASNEW');d('LDA',0x96,'LASCOL');d('TST',0x0d,'LASDIR');br('BEQ',0x27,'LASLEFT');i('ADDA',0x8b,2);br('BRA',0x20,'LASBOUND');label('LASLEFT');i('SUBA',0x80,2);label('LASBOUND');i('CMPA',0x81,28);br('BHI',0x22,'LASEND');d('STA',0x97,'LASCOL');br('BRA',0x20,'LASDRAW');label('LASEND');d('CLR',0x0f,'LASACTIVE');z('RTS',0x39)
+label('LASNEW');d('LDA',0x96,'KEYS');i('BITA',0x85,32);br('BEQ',0x27,'LASEND');d('LDA',0x96,'FACE');d('STA',0x97,'LASDIR');d('LDA',0x96,'XP');d('TST',0x0d,'LASDIR');br('BEQ',0x27,'LNEWL');i('ADDA',0x8b,14);label('LNEWL');z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);d('TST',0x0d,'LASDIR');br('BEQ',0x27,'LSUB');z('INCA',0x4c);br('BRA',0x20,'LSET');label('LSUB');i('SUBA',0x80,4);label('LSET');d('STA',0x97,'LASCOL');d('LDA',0x96,'YP');i('ADDA',0x8b,4);d('STA',0x97,'LASY');i('LDA',0x86,1);d('STA',0x97,'LASACTIVE')
+label('LASDRAW');call('ALLHIT');d('TST',0x0d,'LASACTIVE');br('BNE',0x26,'LASGO');z('RTS',0x39);label('LASGO');d('LDA',0x96,'LASY');i('ANDA',0x84,0xf0);z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);i('LDB',0xc6,32);z('MUL',0x3d);immw('ADDD',0xc3,0xbe00);emit('TFR D,X',0x1f,0x01);d('LDB',0xd6,'LASCOL');z('ABX',0x3a);d('STX',0x9f,'LASOLD');d('STX',0x9f,'CELL')
+# use ship's temporary buffer again; build one full 32-bit row at LASY mod 16.
+call('CLEARBUF64');immw('LDX',0x8e,'BUFFER');d('LDB',0xd6,'LASY');i('ANDB',0xc4,15);z('ASLB',0x58);z('ASLB',0x58);z('ABX',0x3a);i('LDA',0x86,255);call('FILL4');immw('LDX',0x8e,'BUFFER');d('STX',0x9f,'BUFFPTR');i('LDA',0x86,9);d('STA',0x97,'COLCNT')
+label('LUPLOAD');d('LDX',0x9e,'CELL');idx('LDA ,X',0xa6,0x84);i('CMPA',0x81,9);br('BLO',0x25,'LSKIP');emit('LDY <BUFFPTR',0x10,0x9e,0);fix.append((len(b)-1,'BUFFPTR',1,False));call('UPLOADONE');label('LSKIP');d('LDX',0x9e,'CELL');idx('LEAX 1,X',0x30,1);d('STX',0x9f,'CELL');d('LDX',0x9e,'BUFFPTR');idx('LEAX 1,X',0x30,1);d('STX',0x9f,'BUFFPTR');d('INC',0x0c,'COLCNT');d('LDA',0x96,'COLCNT');i('CMPA',0x81,13);br('BNE',0x26,'LUPLOAD');i('LDA',0x86,255);ext('STA',0xb7,0xe600);z('RTS',0x39)
+# Human 1 stands above the flat contour; human 2 is below the slope.
+# Same horizontal pickup tolerance as V0.05, with independent vertical thresholds.
+humans=[(112,242),(1200,248),(560,242),(1760,248),(320,242),(760,248),(960,242),(1400,248),(1570,242),(1940,248)]
+# A ground pickup is armed for release only after climbing clear of the ground.
+label('PICKUP');d('TST',0x0d,'CARRY');br('BEQ',0x27,'PNOCARRY');ext('JMP',0x7e,'RETURNH');label('PNOCARRY');call('ALLCATCH');d('TST',0x0d,'CARRY');br('BEQ',0x27,'PGROUND');z('RTS',0x39)
+label('PGROUND');call('SAFECHK')
+i('LDA',0x86,1);d('STA',0x97,'HIDX');label('PLOOP');d('LDA',0x96,'HIDX');call('GROUNDY');emit('TFR B,A',0x1f,0x98);i('SUBA',0x80,6);d('CMPA',0x91,'YP');br('BHI',0x22,'PNEXT');d('LDA',0x96,'HIDX');call('HGETX');st('HPOS');distance('HPOS');br('BHI',0x22,'PNEXT');d('LDA',0x96,'HIDX');call('HAVAILABLE');br('BEQ',0x27,'PNEXT');d('CMPA',0x91,'SAFEID');br('BEQ',0x27,'PNEXT');d('STA',0x97,'CARRY');d('CLR',0x0f,'ARMED');z('RTS',0x39);label('PNEXT');d('INC',0x0c,'HIDX');d('LDA',0x96,'HIDX');i('CMPA',0x81,11);br('BLO',0x25,'PLOOP');z('RTS',0x39)
+label('HUMANS');i('LDA',0x86,1);d('STA',0x97,'HIDX');label('HUMLOOP');d('LDA',0x96,'HIDX');d('STA',0x97,'HID');call('HGETX');st('HX');screenpos('HX');br('BEQ',0x27,'HUMNEXT');d('LDA',0x96,'HIDX');call('HAVAILABLE');br('BEQ',0x27,'HUMNEXT');d('LDA',0x96,'HIDX');call('GROUNDY');emit('TFR B,A',0x1f,0x98);i('SUBA',0x80,240);z('ASLA',0x48);z('ASLA',0x48);d('STA',0x97,'HYOFF');i('LDA',0x86,13);d('STA',0x97,'HCODE');call('HUMONE');label('HUMNEXT');d('INC',0x0c,'HIDX');d('LDA',0x96,'HIDX');i('CMPA',0x81,11);br('BLO',0x25,'HUMLOOP');z('RTS',0x39)
+label('HUMONE');screenpos('HX');br('BNE',0x26,'HUMONSCREEN');z('RTS',0x39);label('HUMONSCREEN');d('STB',0xd7,'HSX');call('CLEARBUF64')
+# Human starts in the last character row, at its own vertical offset.
+immw('LDY',0x8e,'BUFFER');b[-3:]=bytes([0x10,0x8e,0,0]);fix[-1]=(fix[-1][0]+1,*fix[-1][1:]);d('LDB',0xd6,'HYOFF');emit('LEAY B,Y',0x31,0xa5);d('LDB',0xd6,'HSX');i('ANDB',0xc4,7);call('HUMARTDRAW');immw('LDX',0x8e,0xbfe0);d('LDB',0xd6,'HSX');z('LSRB',0x54);z('LSRB',0x54);z('LSRB',0x54);z('ABX',0x3a);d('STX',0x9f,'CELL');immw('LDY',0x8e,'BUFFER');b[-3:]=bytes([0x10,0x8e,0,0]);fix[-1]=(fix[-1][0]+1,*fix[-1][1:]);d('LDA',0x96,'HCODE');d('STA',0x97,'COLCNT');uploadclip();d('LDX',0x9e,'CELL');idx('LEAX 1,X',0x30,1);immw('CMPX',0x8c,0xc000);br('BNE',0x26,'HWRAP');immw('LDX',0x8e,0xbfe0);label('HWRAP');immw('LDY',0x8e,'BUFFER');b[-3:]=bytes([0x10,0x8e,0,0]);fix[-1]=(fix[-1][0]+1,*fix[-1][1:]);idx('LEAY 1,Y',0x31,0x21);d('INC',0x0c,'COLCNT');uploadclip();label('HUMDONE');z('RTS',0x39)
+# Y = buffer row, B = bit offset 0..22. Draw eight 3-pixel rows from supplied pixel grid.
+label('HUMARTDRAW');immw('LDX',0x8e,'HUMART');emit('TFR B,A',0x1f,0x98);i('ANDB',0xc4,7);z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);idx('LEAY A,Y',0x31,0xa6);i('LDA',0x86,16);z('MUL',0x3d);idx('LEAX D,X',0x30,0x8b)
+for _ in range(8):idx('LDD ,X++',0xec,0x81);idx('STD ,Y',0xed,0xa4);idx('LEAY 4,Y',0x31,0x24)
+z('RTS',0x39)
+human_art=[0xc0,0x40,0x60,0xe0,0xe0,0xc0,0xc0,0xc0]
+data('HUMART',b''.join(((v<<8)>>shift).to_bytes(2,'big') for shift in range(8) for v in human_art))
+# Human availability: A=id -> A=id if standing, 0 otherwise. Flags follow A.
+label('HAVAILABLE');d('STA',0x97,'HTMP');i('CMPA',0x81,1);br('BLO',0x25,'HAVNO');i('CMPA',0x81,10);br('BHI',0x22,'HAVNO');d('CMPA',0x91,'CARRY');br('BEQ',0x27,'HAVNO');call('HLOSTPTR');idx('LDB ,X',0xe6,0x84);br('BNE',0x26,'HAVNO');d('LDA',0x96,'HTMP');immw('LDX',0x8e,'ECONTEXT0');
+immw('LDX',0x8e,'HMAP');idx('LDB A,X',0xe6,0x86);br('BNE',0x26,'HAVNO');i('CMPA',0x81,0);z('RTS',0x39);label('HAVNO');z('CLRA',0x4f);z('RTS',0x39)
+label('TARGETFREE');i('CMPA',0x81,1);br('BLO',0x25,'TFNO');i('CMPA',0x81,10);br('BHI',0x22,'TFNO');immw('LDX',0x8e,'TMAP');idx('LDB A,X',0xe6,0x86);br('BNE',0x26,'TFNO');ext('JMP',0x7e,'HAVAILABLE');label('TFNO');z('CLRA',0x4f);z('RTS',0x39)
+label('BUILDHMAP');immw('LDX',0x8e,'HMAP');immw('LDD',0xcc,0)
+for _ in range(11):idx('STD ,X++',0xed,0x81)
+immw('LDX',0x8e,'ECONTEXT0');i('LDB',0xc6,1);label('HMAPLOOP');ldy('HMAP');idx('LDA 5,X',0xa6,5);idx('STB A,Y',0xe7,0xa6);idx('LDA 11,X',0xa6,11);idx('STB A,Y',0xe7,0xa6);ldy('TMAP');idx('LDA 4,X',0xa6,4);idx('STB A,Y',0xe7,0xa6);emit('LEAX 16,X',0x30,0x88,16);immw('CMPX',0x8c,'ECONTEXTEND');br('BNE',0x26,'HMAPLOOP');z('RTS',0x39)
+# Pointer tables retain compatibility with the existing scattered direct-page variables.
+for name,suffix in [('HXPTR','X'),('HLOSTPTR','LOST')]:
+ label(name);z('DECA',0x4a);z('ASLA',0x48);immw('LDX',0x8e,name+'TABLE');idx('LDX A,X',0xae,0x86);z('RTS',0x39);label(name+'TABLE')
+ for k in range(1,11):
+  fix.append((len(b),f'H{k}{suffix}',2,False));emit('FDB H'+str(k)+suffix,0,0)
+label('HGETX');call('HXPTR');idx('LDD ,X',0xec,0x84);z('RTS',0x39)
+label('HLOSE');call('HLOSTPTR');i('LDA',0x86,1);idx('STA ,X',0xa7,0x84);z('RTS',0x39)
+# Arcade-inspired stages (Williams defb6.src LANDS0/LANDG/LANDF):
+# cruise horizontally, align over a target, descend, lift, escape at ceiling.
+# One alien, pixel-rate tuning for Pegasus; falling humans handled separately; mutant on successful abduction.
+label('ESTEP');d('TST',0x0d,'EWAIT');br('BEQ',0x27,'EFLY');z('RTS',0x39)
+label('EFLY');d('TST',0x0d,'EMUT');br('BEQ',0x27,'ELANDER');ext('JMP',0x7e,'MSTEP');label('ELANDER');d('TST',0x0d,'EABDUCT');br('BEQ',0x27,'ESELECT');ext('JMP',0x7e,'ELIFT')
+label('ESELECT');d('LDA',0x96,'ETARGET');br('BEQ',0x27,'ENEWT');call('HAVAILABLE');br('BNE',0x26,'ETSET')
+label('ENEWT');d('CLR',0x0f,'ETARGET');d('LDA',0x96,'PHASE');br('BEQ',0x27,'ETSEARCH');d('ADDA',0x9b,'EINDEX');i('ANDA',0x84,7);br('BEQ',0x27,'ETSEARCH');ext('JMP',0x7e,'ENOTARGETMOVE');label('ETSEARCH');d('LDA',0x96,'EINDEX');z('INCA',0x4c);i('CMPA',0x81,11);br('BLO',0x25,'ETSTART');i('SUBA',0x80,10);label('ETSTART');d('STA',0x97,'TARGTMP');i('LDA',0x86,10);d('STA',0x97,'HTRY');label('ETRY');d('LDA',0x96,'TARGTMP');call('TARGETFREE');br('BNE',0x26,'ETSET');d('LDA',0x96,'TARGTMP');z('INCA',0x4c);i('CMPA',0x81,11);br('BLO',0x25,'ETARGWRAP');i('LDA',0x86,1);label('ETARGWRAP');d('STA',0x97,'TARGTMP');d('DEC',0x0a,'HTRY');br('BNE',0x26,'ETRY');label('ENOTARGETMOVE');d('LDA',0x96,'PHASE');i('BITA',0x85,1);br('BNE',0x26,'ENOTARGET');step('EX',1);label('ENOTARGET');z('RTS',0x39)
+label('ETSET');d('STA',0x97,'ETARGET');immw('LDX',0x8e,'TMAP');i('LDB',0xc6,1);idx('STB A,X',0xe7,0x86);call('GROUNDY');emit('TFR B,A',0x1f,0x98);i('SUBA',0x80,7);d('STA',0x97,'ETY');d('LDA',0x96,'ETARGET');call('HGETX');add(-3);wrap();st('ETX');minus('EX');wrap();cmp(0);br('BEQ',0x27,'EDESC');st('MDX');d('LDA',0x96,'PHASE');i('BITA',0x85,1);br('BNE',0x26,'ECRUISE');ld('MDX');i('BITA',0x85,4);br('BNE',0x26,'EXLEFTSTEP');step('EX',1);br('BRA',0x20,'ECRUISE');label('EXLEFTSTEP');step('EX',-1)
+# While cruising, seek a lower patrol altitude; descend fully only after alignment.
+label('ECRUISE');d('LDA',0x96,'PHASE');i('BITA',0x85,3);br('BNE',0x26,'EEND');i('LDA',0x86,180);br('BRA',0x20,'EVSTEP')
+label('EDESC');d('LDA',0x96,'EY');d('CMPA',0x91,'ETY');br('BEQ',0x27,'EGRAB');d('LDA',0x96,'PHASE');i('BITA',0x85,1);br('BNE',0x26,'EEND');d('LDA',0x96,'ETY')
+label('EVSTEP');d('CMPA',0x91,'EY');br('BEQ',0x27,'EEND');br('BLO',0x25,'EVUP');d('INC',0x0c,'EY');z('RTS',0x39);label('EVUP');d('DEC',0x0a,'EY');label('EEND');z('RTS',0x39)
+label('EGRAB');d('LDA',0x96,'ETARGET');d('STA',0x97,'EABDUCT');immw('LDX',0x8e,'HMAP');i('LDB',0xc6,1);idx('STB A,X',0xe7,0x86);z('RTS',0x39)
+label('ELIFT');d('LDA',0x96,'PHASE');i('BITA',0x85,1);br('BNE',0x26,'ELEND');d('DEC',0x0a,'EY');d('LDA',0x96,'EY');i('CMPA',0x81,40);br('BHI',0x22,'ELEND');d('LDA',0x96,'EABDUCT');call('HLOSE');label('EESC');d('CLR',0x0f,'EABDUCT');d('CLR',0x0f,'ETARGET');i('LDA',0x86,1);d('STA',0x97,'EMUT');label('ELEND');z('RTS',0x39)
+# Mutant: horizontal pursuit via shortest wrapped displacement, vertical pursuit nearby.
+# Three horizontal and two vertical pixels/update (tunable); far away holds altitude.
+label('MSTEP');player(3);minus('EX');wrap();st('MDX')
+for k in range(3):
+ player(3);minus('EX');wrap();cmp(0);br('BEQ',0x27,'MXDONE');i('BITA',0x85,4);br('BNE',0x26,'MXL'+str(k));step('EX',1);br('BRA',0x20,'MXN'+str(k));label('MXL'+str(k));step('EX',-1);label('MXN'+str(k))
+label('MXDONE');ld('MDX');add(64);wrap();cmp(129);br('BHS',0x24,'MYEND')
+for k in range(2):
+ d('LDA',0x96,'YP');d('CMPA',0x91,'EY');br('BEQ',0x27,'MYEND');br('BLO',0x25,'MYU'+str(k));d('INC',0x0c,'EY');br('BRA',0x20,'MYN'+str(k));label('MYU'+str(k));d('DEC',0x0a,'EY');label('MYN'+str(k))
+label('MYEND');z('RTS',0x39)
+# Next cell, wrapping within the same screen row. X only output; D clobbered.
+label('ENEXT');idx('LEAX 1,X',0x30,1);emit('TFR X,D',0x1f,0x10);i('ANDB',0xc4,31);br('BNE',0x26,'ENEND');emit('LEAX -32,X',0x30,0x88,0xe0);label('ENEND');z('RTS',0x39)
+# Erase old 2 x 2 footprint before the background and ship are redrawn.
+label('EERASE');d('LDX',0x9e,'EOLD');br('BEQ',0x27,'EEREND');i('LDA',0x86,0x20);idx('STA ,X',0xa7,0x84);call('ENEXT');i('LDA',0x86,0x20);idx('STA ,X',0xa7,0x84);d('LDX',0x9e,'EOLD');immw('CMPX',0x8c,0xbfe0);br('BHS',0x24,'EERCLR');emit('LEAX 32,X',0x30,0x88,32);idx('STA ,X',0xa7,0x84);call('ENEXT');i('LDA',0x86,0x20);idx('STA ,X',0xa7,0x84);label('EERCLR');immw('LDX',0x8e,0);d('STX',0x9f,'EOLD');label('EEREND');z('RTS',0x39)
+label('EDRAW');d('TST',0x0d,'EWAIT');br('BEQ',0x27,'EDVIS');z('RTS',0x39);label('EDVIS');screenpos('EX');d('STA',0x97,'VISIBLEEN');br('BNE',0x26,'EDONSCREEN');z('RTS',0x39);label('EDONSCREEN');d('STB',0xd7,'ESX');call('CLEARBUF128')
+# Build a 2 x 2 raster in the existing 4-byte-stride buffer.
+emit('LDY #BUFFER',0x10,0x8e,0,0);fix.append((len(b)-2,'BUFFER',2,False));d('LDB',0xd6,'EY');i('ANDB',0xc4,15);z('ASLB',0x58);z('ASLB',0x58);idx('LEAY B,Y',0x31,0xa5);d('LDB',0xd6,'ESX');i('ANDB',0xc4,7);immw('LDX',0x8e,'EART');d('TST',0x0d,'EMUT');br('BEQ',0x27,'EARTSEL');immw('LDX',0x8e,'MART');label('EARTSEL');call('EARTDRAW');d('TST',0x0d,'EABDUCT');br('BEQ',0x27,'EARTDONE');d('LDB',0xd6,'ESX');i('ANDB',0xc4,7);i('ADDB',0xcb,3);call('HUMARTDRAW');label('EARTDONE');d('LDA',0x96,'EY');z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);z('LSRA',0x44);i('LDB',0xc6,32);z('MUL',0x3d);immw('ADDD',0xc3,0xbe00);emit('TFR D,X',0x1f,0x01);d('LDB',0xd6,'ESX');z('LSRB',0x54);z('LSRB',0x54);z('LSRB',0x54);z('ABX',0x3a);d('STX',0x9f,'EOLD');d('STX',0x9f,'EROW');i('LDA',0x86,17);d('STA',0x97,'COLCNT')
+# Upload four unique glyphs; merge with any background (ship overlays later).
+for r in range(2):
+ if r:
+  d('LDX',0x9e,'EOLD');immw('CMPX',0x8c,0xbfe0);br('BHS',0x24,'EDEND');emit('LEAX 32,X',0x30,0x88,32);d('STX',0x9f,'EROW')
+ for col in range(2):
+  d('LDX',0x9e,'EROW')
+  if col:call('ENEXT')
+  emit('LDY #BUFFER'+(f'+{r*64+col}' if r*64+col else ''),0x10,0x8e,0,0);fix.append((len(b)-2,'EBUF'+str(r*64+col),2,False));uploadclip();d('INC',0x0c,'COLCNT')
+label('EDEND');i('LDA',0x86,255);ext('STA',0xb7,0xe600);z('RTS',0x39)
+# Hit test: beam is 32 pixels wide, lander 8x8. Modular x handles wrap.
+# A successful hit stops the bolt; the current lander image clears next frame.
+label('EHIT');d('TST',0x0d,'EWAIT');br('BNE',0x26,'EHEND');d('LDA',0x96,'LASY');d('SUBA',0x90,'EY');i('CMPA',0x81,7);br('BHS',0x24,'EHEND');d('LDA',0x96,'LASCOL');i('LDB',0xc6,8);z('MUL',0x3d);plus('CAM');st('HPOS');ld('EX');minus('HPOS');add(8);wrap();cmp(40);br('BHS',0x24,'EHEND');call('BXSTART');call('FSTART');d('CLR',0x0f,'EABDUCT');i('LDA',0x86,255);d('STA',0x97,'EWAIT');d('CLR',0x0f,'ETARGET');d('CLR',0x0f,'LASACTIVE');label('EHEND');z('RTS',0x39)
+# Exact user grid: 9x7 pixels. Shift the 16-bit row; max shift 7 fits 2 cells.
+label('EARTDRAW');i('LDA',0x86,14);z('MUL',0x3d);idx('LEAX D,X',0x30,0x8b)
+for _ in range(7):idx('LDD ,X++',0xec,0x81);idx('STD ,Y',0xed,0xa4);idx('LEAY 4,Y',0x31,0x24)
+z('RTS',0x39)
+# Explosion: expand original 2x2 bitmap blocks, not random particles.
+# Age 1..15 spaces the blocks 2..27 pixels apart, with individual pixels unchanged.
+# World X wraps, Y clips, unique overlay codes are restored before next frame.
+def ldy(v):
+ immw('LDY',0x8e,v);b[-3:]=bytes([0x10,0x8e,0,0]);fix[-1]=(fix[-1][0]+1,*fix[-1][1:])
+# Falling/rescue state: one airborne human at a time (fall <=120 updates, respawn 64; new abduction takes longer).
+label('FSTART');d('LDA',0x96,'EABDUCT');br('BEQ',0x27,'FSEND');d('STA',0x97,'FALLID');ld('EX');add(3);wrap();st('FX');d('LDA',0x96,'EY');i('ADDA',0x8b,7);d('STA',0x97,'FY');d('STA',0x97,'DROPY');label('FSEND');z('RTS',0x39)
+# A = id; B returns ground y (same two original depths).
+label('GROUNDY');i('LDB',0xc6,242);i('BITA',0x85,1);br('BNE',0x26,'GYEND');i('LDB',0xc6,248);label('GYEND');z('RTS',0x39)
+# B=world x, A=id: record new ground location.
+label('HPLACE');call('HXPTR');ld('HPOS');idx('STD ,X',0xed,0x84);z('RTS',0x39)
+label('FSTEP');d('LDA',0x96,'FALLID');br('BEQ',0x27,'FSTEND');call('GROUNDY');d('LDA',0x96,'FY');i('ADDA',0x8b,2);br('BCS',0x25,'FLAND');emit('PSHS B',0x34,4);idx('CMPA ,S+',0xa1,0xe0);br('BHS',0x24,'FLAND');d('STA',0x97,'FY');z('RTS',0x39)
+# Low drops survive, high drops are fatal; threshold provisional.
+label('FLAND');d('LDA',0x96,'DROPY');i('CMPA',0x81,220);br('BLO',0x25,'FDEAD');ld('FX');st('HPOS');d('LDA',0x96,'FALLID');call('HPLACE');d('INC',0x0c,'RESCUES');br('BRA',0x20,'FLCLR');label('FDEAD');d('LDA',0x96,'FALLID');call('HLOSE');label('FLCLR');d('CLR',0x0f,'FALLID');label('FSTEND');z('RTS',0x39)
+# Catch when the person's top is within 8 scanlines of the ship underside and 8 px horizontally.
+label('FCATCH');d('LDA',0x96,'YP');i('ADDA',0x8b,6);d('SUBA',0x90,'FY');i('ADDA',0x8b,8);i('CMPA',0x81,16);br('BHI',0x22,'FCEND');distance('FX');br('BHI',0x22,'FCEND');d('LDA',0x96,'FALLID');d('STA',0x97,'CARRY');d('CLR',0x0f,'FALLID');i('LDA',0x86,1);d('STA',0x97,'ARMED');label('FCEND');z('RTS',0x39)
+# Automatic safe delivery on descent. Must first climb clear if picked up from ground.
+label('RETURNH');d('LDA',0x96,'CARRY');call('GROUNDY');emit('TFR B,A',0x1f,0x98);i('SUBA',0x80,6);d('CMPA',0x91,'YP');br('BHI',0x22,'RCLIMB');d('TST',0x0d,'ARMED');br('BEQ',0x27,'REND');d('LDA',0x96,'KEYS');i('BITA',0x85,8);br('BEQ',0x27,'REND');player(6);st('HPOS');d('LDA',0x96,'CARRY');d('STA',0x97,'SAFEID');call('HPLACE');d('CLR',0x0f,'CARRY');d('CLR',0x0f,'ARMED');d('INC',0x0c,'RESCUES');z('RTS',0x39)
+label('RCLIMB');i('SUBA',0x80,12);d('CMPA',0x91,'YP');br('BLO',0x25,'REND');i('LDA',0x86,1);d('STA',0x97,'ARMED');label('REND');z('RTS',0x39)
+# Prevent immediate repickup until player leaves the delivered person.
+label('SAFECHK');d('LDA',0x96,'SAFEID');br('BEQ',0x27,'SAEND');d('LDA',0x96,'YP');i('CMPA',0x81,224);br('BLO',0x25,'SACLR');d('LDA',0x96,'SAFEID');call('HGETX');st('HPOS');distance('HPOS');br('BLS',0x23,'SAEND');label('SACLR');d('CLR',0x0f,'SAFEID');label('SAEND');z('RTS',0x39)
+# Clear the previous two-by-two footprint before ground/other sprites are reconstructed.
+label('FERASE');d('LDX',0x9e,'FOLD');br('BEQ',0x27,'FEEND');i('LDA',0x86,32);idx('STA ,X',0xa7,0x84);call('ENEXT');i('LDA',0x86,32);idx('STA ,X',0xa7,0x84);d('LDX',0x9e,'FOLD');immw('CMPX',0x8c,0xbfe0);br('BHS',0x24,'FECLR');emit('LEAX 32,X',0x30,0x88,32);i('LDA',0x86,32);idx('STA ,X',0xa7,0x84);call('ENEXT');i('LDA',0x86,32);idx('STA ,X',0xa7,0x84);label('FECLR');immw('LDX',0x8e,0);d('STX',0x9f,'FOLD');label('FEEND');z('RTS',0x39)
+label('FDRAW');d('TST',0x0d,'FALLID');br('BNE',0x26,'FDGO');z('RTS',0x39);label('FDGO');screenpos('FX');br('BNE',0x26,'FDONSCREEN');z('RTS',0x39);label('FDONSCREEN');d('STB',0xd7,'HSX');call('CLEARBUF128');ldy('BUFFER');d('LDB',0xd6,'FY');i('ANDB',0xc4,15);z('ASLB',0x58);z('ASLB',0x58);idx('LEAY B,Y',0x31,0xa5);d('LDB',0xd6,'HSX');i('ANDB',0xc4,7);call('HUMARTDRAW');d('LDA',0x96,'FY');i('ANDA',0x84,0xf0);i('LDB',0xc6,2);z('MUL',0x3d);immw('ADDD',0xc3,0xbe00);emit('TFR D,X',0x1f,0x01);d('LDB',0xd6,'HSX');z('LSRB',0x54);z('LSRB',0x54);z('LSRB',0x54);z('ABX',0x3a);d('STX',0x9f,'FOLD');d('STX',0x9f,'EROW');d('LDA',0x96,'FALLID');z('ASLA',0x48);i('ADDA',0x8b,11);d('STA',0x97,'COLCNT')
+for r in range(2):
+ if r:
+  d('LDX',0x9e,'FOLD');immw('CMPX',0x8c,0xbfe0);br('BHS',0x24,'FDEND');emit('LEAX 32,X',0x30,0x88,32);d('STX',0x9f,'EROW');i('LDA',0x86,30);d('STA',0x97,'COLCNT')
+ for col in range(2):
+  d('LDX',0x9e,'EROW')
+  if col:call('ENEXT')
+  ldy('EBUF'+str(r*64+col));uploadclip();d('INC',0x0c,'COLCNT')
+label('FDEND');i('LDA',0x86,255);ext('STA',0xb7,0xe600);z('RTS',0x39)
+label('BXSTART');ld('EX');add(4);wrap();st('BXWORLD');d('LDA',0x96,'EY');i('ADDA',0x8b,2);d('STA',0x97,'BYCENTER');i('LDA',0x86,1);d('STA',0x97,'BAGE');z('RTS',0x39)
+label('BXADV');d('TST',0x0d,'BAGE');br('BEQ',0x27,'BXADVEND');d('INC',0x0c,'BAGE');d('LDA',0x96,'BAGE');i('CMPA',0x81,16);br('BLO',0x25,'BXADVEND');d('CLR',0x0f,'BAGE');label('BXADVEND');z('RTS',0x39)
+label('BXERASE');d('TST',0x0d,'BXCOUNT');br('BEQ',0x27,'BXEREND');ldy('BXRECORD');label('BXERLOOP');idx('LDX ,Y',0xae,0xa4);idx('LDA 2,Y',0xa6,0x22);idx('STA ,X',0xa7,0x84);idx('LEAY 3,Y',0x31,0x23);d('DEC',0x0a,'BXCOUNT');br('BNE',0x26,'BXERLOOP');label('BXEREND');z('RTS',0x39)
+label('BXDRAW');d('LDA',0x96,'BAGE');br('BNE',0x26,'BXACTIVE');z('RTS',0x39);label('BXACTIVE');i('CMPA',0x81,1);br('BNE',0x26,'BXSPREAD');z('RTS',0x39);label('BXSPREAD');z('DECA',0x4a);i('LDB',0xc6,58);z('MUL',0x3d);immw('LDX',0x8e,'BXFRAMES');emit('LEAX D,X',0x30,0x8b);d('STX',0x9f,'BXPTR');i('LDA',0x86,29);d('STA',0x97,'BXLEFT');label('BXLOOP');d('LDX',0x9e,'BXPTR');idx('LDA ,X+',0xa6,0x80);signextend_a();plus('BXWORLD');minus('CAM');wrap();d('STB',0xd7,'BXX');emit('PSHS A',0x34,2);idx('LDA ,X+',0xa6,0x80);d('STX',0x9f,'BXPTR');emit('PULS B',0x35,4);i('CMPB',0xc1,0);br('BNE',0x26,'BXNEXT');i('BITA',0x85,128);br('BNE',0x26,'BXYNEG');d('ADDA',0x9b,'BYCENTER');br('BHS',0x24,'BXYOK');br('BRA',0x20,'BXNEXT');label('BXYNEG');d('ADDA',0x9b,'BYCENTER');br('BHS',0x24,'BXNEXT');label('BXYOK');i('CMPA',0x81,32);br('BLO',0x25,'BXNEXT');d('STA',0x97,'BYY');call('BXPIX');label('BXNEXT');d('DEC',0x0a,'BXLEFT');br('BNE',0x26,'BXLOOP');i('LDA',0x86,255);ext('STA',0xb7,0xe600);z('RTS',0x39)
+# Find destination cell and copy its original glyph into a private slot once.
+label('BXPIX');d('LDA',0x96,'BXX');i('ANDA',0x84,7);immw('LDX',0x8e,'BXBIT');idx('LDA A,X',0xa6,0x86);d('STA',0x97,'BXMASK');d('LDA',0x96,'BYY');i('ANDA',0x84,0xf0);i('LDB',0xc6,2);z('MUL',0x3d);immw('ADDD',0xc3,0xbe00);emit('TFR D,X',0x1f,0x01);d('LDB',0xd6,'BXX');z('LSRB',0x54);z('LSRB',0x54);z('LSRB',0x54);z('ABX',0x3a);d('STX',0x9f,'BXCELL');call('OVALLOC');br('BNE',0x26,'BXSET');z('RTS',0x39);label('BXSET');d('LDX',0x9e,'BXCELL');d('LDA',0x96,'BYY');i('ANDA',0x84,15);z('COMA',0x43);ext('STA',0xb7,0xe600);emit('LDA $2400,X',0xa6,0x89,0x24,0);z('COMA',0x43);d('ORA',0x9a,'BXMASK');z('COMA',0x43);emit('STA $2400,X',0xa7,0x89,0x24,0);z('RTS',0x39)
+label('BXCOPY');idx('LDA ,X',0xa6,0x84);i('CMPA',0x81,0x20);br('BNE',0x26,'BXNONBLANK');d('LDA',0x96,'BXCODE');idx('STA ,X',0xa7,0x84);i('LDA',0x86,0xff);i('LDB',0xc6,0xff);label('BXBLANKROW');ext('STB',0xf7,0xe600);emit('STA $2400,X',0xa7,0x89,0x24,0);z('DECB',0x5a);i('CMPB',0xc1,0xef);br('BNE',0x26,'BXBLANKROW');z('RTS',0x39);label('BXNONBLANK');ldy('BXRAW');z('CLRB',0x5f);label('BXREAD');emit('TFR B,A',0x1f,0x98);z('COMA',0x43);ext('STA',0xb7,0xe600);emit('LDA $2400,X',0xa6,0x89,0x24,0);idx('STA ,Y+',0xa7,0xa0);z('INCB',0x5c);i('CMPB',0xc1,16);br('BNE',0x26,'BXREAD');d('LDA',0x96,'BXCODE');idx('STA ,X',0xa7,0x84);ldy('BXRAW');z('CLRB',0x5f);label('BXWRITE');emit('TFR B,A',0x1f,0x98);z('COMA',0x43);ext('STA',0xb7,0xe600);idx('LDA ,Y+',0xa6,0xa0);emit('STA $2400,X',0xa7,0x89,0x24,0);z('INCB',0x5c);i('CMPB',0xc1,16);br('BNE',0x26,'BXWRITE');z('RTS',0x39)
+data('BXBIT',[128>>i for i in range(8)]);data('BXCODES',list(range(13,32))+list(range(112,128)));data('BXRAW',[0]*16);data('BXRECORD',[0]*105)
+
+# Four independent enemy, burst and falling-human contexts. All use the same scratch fields.
+fields=['EX','EX+1','EY','EWAIT','ETARGET','EABDUCT','EMUT','BAGE','BXWORLD','BXWORLD+1','BYCENTER','FALLID','FX','FX+1','FY','DROPY']
+for field in fields:
+ if '+' in field: labels[field]=labels[field.split('+')[0]]+1
+initial=[]
+for k,(wx,yy) in enumerate([(40,48),(1140,72),(500,96),(1700,120),(260,60),(700,80),(900,100),(1340,64),(1480,78),(1880,90),(180,105),(420,125),(820,64),(1080,110),(1620,94)]):
+ initial += [wx>>8,wx&255,yy,0,0,0,0,0,0,0,0,0,0,0,0,0]
+data('EINITIAL',initial)
+for k in range(15):data('ECONTEXT'+str(k),[0]*16)
+label('ECONTEXTEND')
+label('ENEMYINIT');immw('LDX',0x8e,'EINITIAL');ldy('ECONTEXT0');i('LDB',0xc6,240);label('MILOOP');idx('LDA ,X+',0xa6,0x80);idx('STA ,Y+',0xa7,0xa0);z('DECB',0x5a);br('BNE',0x26,'MILOOP');z('RTS',0x39);label('MULTIINIT');call('ENEMYINIT');
+for k,(wx,hy) in enumerate(humans,1):immw('LDD',0xcc,wx);st('H'+str(k)+'X');d('CLR',0x0f,'H'+str(k)+'LOST')
+z('RTS',0x39)
+label('ECTXPTR');immw('LDX',0x8e,'ECONTEXT0');d('LDB',0xd6,'EINDEX')
+for _ in range(4):z('ASLB',0x58)
+z('ABX',0x3a);z('RTS',0x39)
+label('ELOAD');call('ECTXPTR')
+k=0
+while k<len(fields):
+ field=fields[k]
+ if k+1<len(fields) and labels[fields[k+1]]==labels[field]+1:
+  idx('LDD ,X++',0xec,0x81);st(field);k+=2
+ else:
+  idx('LDA ,X+',0xa6,0x80);d('STA',0x97,field);k+=1
+z('RTS',0x39)
+label('ESAVE');call('ECTXPTR')
+k=0
+while k<len(fields):
+ field=fields[k]
+ if k+1<len(fields) and labels[fields[k+1]]==labels[field]+1:
+  ld(field);idx('STD ,X++',0xed,0x81);k+=2
+ else:
+  d('LDA',0x96,field);idx('STA ,X+',0xa7,0x80);k+=1
+z('RTS',0x39)
+for name,funcs,save,gate in [('ALLFSTEP',['FSTEP'],True,None),('ALLCATCH',['CATCHONE'],True,'CARRY'),('ALLSTEP',['BXADV','ESTEP'],True,None),('ALLHIT',['HITONE'],True,None),('ALLDRAW',['FDRAW','EDRAW'],False,None),('ALLBURST',['BXDRAW'],False,None),('ALLRADAR',['RADOBJECT'],False,None)]:
+ label(name)
+ if name=='ALLHIT':
+  d('TST',0x0d,'LASACTIVE');br('BNE',0x26,'ALLHITGO');z('RTS',0x39);label('ALLHITGO')
+ d('CLR',0x0f,'EINDEX');label(name+'LOOP')
+ if name in ('ALLFSTEP','ALLCATCH','ALLBURST'):
+  call('ECTXPTR');idx('LDA '+('7' if name=='ALLBURST' else '11')+',X',0xa6,7 if name=='ALLBURST' else 11);br('BEQ',0x27,name+'SKIP')
+ if name in ('ALLSTEP','ALLHIT','ALLDRAW','ALLRADAR'):
+  call('ECTXPTR');idx('LDA 3,X',0xa6,3);br('BEQ',0x27,name+'LIVE')
+  if name=='ALLSTEP':idx('LDA 7,X',0xa6,7);br('BEQ',0x27,name+'SKIP')
+  elif name in ('ALLDRAW','ALLRADAR'):idx('LDA 11,X',0xa6,11);br('BEQ',0x27,name+'SKIP')
+  else:br('BRA',0x20,name+'SKIP')
+  label(name+'LIVE')
+ if name=='ALLDRAW':
+  call('ECTXPTR');idx('LDA 11,X',0xa6,11);br('BNE',0x26,name+'LOAD');idx('LDD ,X',0xec,0x84);minus('CAM');call('VISIBLE');br('BEQ',0x27,name+'SKIP');label(name+'LOAD')
+ call('ELOAD')
+ for fn in funcs:call(fn)
+ if save:call('ESAVE')
+ label(name+'SKIP');d('INC',0x0c,'EINDEX');d('LDA',0x96,'EINDEX');i('CMPA',0x81,15);br('BLO',0x25,name+'LOOP');z('RTS',0x39)
+label('CATCHONE');d('TST',0x0d,'CARRY');br('BNE',0x26,'CATCHEND');d('TST',0x0d,'FALLID');br('BEQ',0x27,'CATCHEND');call('FCATCH');label('CATCHEND');z('RTS',0x39)
+label('HITONE');d('TST',0x0d,'LASACTIVE');br('BEQ',0x27,'HITEND');call('EHIT');label('HITEND');z('RTS',0x39)
+label('RADOBJECT');d('TST',0x0d,'FALLID');br('BEQ',0x27,'RNFALL');d('LDA',0x96,'FY');call('RY');ld('FX');call('RPOINT');label('RNFALL')
+d('TST',0x0d,'EWAIT');br('BNE',0x26,'RNENEMY');d('LDA',0x96,'EY');call('RY');ld('EX');add(4);wrap();call('RPOINT');d('TST',0x0d,'EABDUCT');br('BEQ',0x27,'RNEAB');d('INC',0x0c,'RRY');ld('EX');add(4);wrap();call('RPOINT');label('RNEAB');d('TST',0x0d,'EMUT');br('BEQ',0x27,'RNENEMY');ld('EX');add(20);wrap();call('RPOINT');label('RNENEMY')
+z('RTS',0x39)
+# Overlay allocator: dynamic slots 13..31 and 112..127, shared by all visible objects.
+# Each slot records original screen code so erase restores the base exactly once.
+label('OVALLOC');d('STX',0x9f,'BXCELL');idx('LDA ,X',0xa6,0x84);i('CMPA',0x81,112);br('BHS',0x24,'OVYES');i('CMPA',0x81,13);br('BLO',0x25,'OVNEW');i('CMPA',0x81,32);br('BLO',0x25,'OVYES');label('OVNEW');d('LDB',0xd6,'BXCOUNT');i('CMPB',0xc1,35);br('BLO',0x25,'OVSPACE');d('INC',0x0c,'OVMISS');z('CLRA',0x4f);z('RTS',0x39)
+label('OVSPACE');emit('PSHS A',0x34,2);i('LDA',0x86,3);z('MUL',0x3d);ldy('BXRECORD');emit('LEAY D,Y',0x31,0xab);idx('STX ,Y',0xaf,0xa4);emit('PULS A',0x35,2);idx('STA 2,Y',0xa7,0x22);d('LDB',0xd6,'BXCOUNT');ldy('BXCODES');idx('LDA B,Y',0xa6,0xa5);d('STA',0x97,'BXCODE');d('INC',0x0c,'BXCOUNT');call('BXCOPY');label('OVYES');i('LDA',0x86,1);z('RTS',0x39)
+# X=screen cell, Y=strided raster. Empty tiles consume no slots. Nonzero scanlines merge into the shared tile.
+label('OVTILE');sty_dp('OVY');i('LDB',0xc6,16);label('OVSCAN');idx('LDA ,Y',0xa6,0xa4);br('BNE',0x26,'OVHAVE');idx('LEAY 4,Y',0x31,0x24);z('DECB',0x5a);br('BNE',0x26,'OVSCAN');z('RTS',0x39)
+label('OVHAVE');call('OVALLOC');br('BEQ',0x27,'OVEND');d('LDX',0x9e,'BXCELL');ldy_dp('OVY');z('CLRB',0x5f);label('OVROW');idx('LDA ,Y',0xa6,0xa4);br('BEQ',0x27,'OVNEXT');emit('TFR B,A',0x1f,0x98);z('COMA',0x43);ext('STA',0xb7,0xe600);emit('LDA $2400,X',0xa6,0x89,0x24,0);z('COMA',0x43);idx('ORA ,Y',0xaa,0xa4);z('COMA',0x43);emit('STA $2400,X',0xa7,0x89,0x24,0);label('OVNEXT');idx('LEAY 4,Y',0x31,0x24);z('INCB',0x5c);i('CMPB',0xc1,16);br('BNE',0x26,'OVROW');label('OVEND');z('RTS',0x39)
+
+# V0.16 player state: death counter, lives, finite repeat waves, four aimed shots.
+label('GAMEINIT');i('LDA',0x86,3);d('STA',0x97,'LIVES');i('LDA',0x86,1);d('STA',0x97,'WAVE');
+for n in ['DEATH','WAVETIME','FIREIDX','SHOTCOOL','RESTARTARM']:d('CLR',0x0f,n)
+call('SHOTCLEAR');call('LIFEHUD');i('LDA',0x86,32);d('STA',0x97,'SHOTCOOL');z('RTS',0x39)
+label('LIFEHUD');immw('LDX',0x8e,0xbe00);d('LDB',0xd6,'LIVES')
+for k in range(3):
+ i('LDA',0x86,0x20);i('CMPB',0xc1,k+1);br('BLO',0x25,'LHUD'+str(k));i('LDA',0x86,0xa0);label('LHUD'+str(k));idx('STA ,X+',0xa7,0x80)
+z('RTS',0x39)
+label('PLAYERSTEP');d('TST',0x0d,'DEATH');br('BEQ',0x27,'PSTEPLIVE');d('LDA',0x96,'DEATH');i('CMPA',0x81,31);br('BHS',0x24,'PSTEPEND');d('INC',0x0c,'DEATH');d('LDA',0x96,'DEATH');i('CMPA',0x81,31);br('BNE',0x26,'PSTEPEND');d('TST',0x0d,'LIVES');br('BEQ',0x27,'PSTEPEND');d('CLR',0x0f,'DEATH');i('LDA',0x86,100);d('STA',0x97,'YP');i('LDA',0x86,80);d('STA',0x97,'XP');i('LDA',0x86,1);d('STA',0x97,'FACE');i('LDA',0x86,64);d('STA',0x97,'SHOTCOOL');call('SHOTCLEAR');z('RTS',0x39)
+label('PSTEPLIVE');call('MOVE');label('PSTEPEND');z('RTS',0x39)
+label('PLAYERPICKUP');d('TST',0x0d,'DEATH');br('BNE',0x26,'PICKEND');call('PICKUP');label('PICKEND');z('RTS',0x39)
+label('PLAYERDRAW');d('TST',0x0d,'DEATH');br('BNE',0x26,'PDNO');call('RENDER');ext('JMP',0x7e,'LASER');label('PDNO');ext('JMP',0x7e,'TERRDRAW')
+label('RESTARTCHECK');d('TST',0x0d,'LIVES');br('BNE',0x26,'RSEND');d('LDA',0x96,'DEATH');i('CMPA',0x81,31);br('BLO',0x25,'RSEND');d('LDA',0x96,'KEYS');i('BITA',0x85,32);br('BNE',0x26,'RSPRESS');i('LDA',0x86,1);d('STA',0x97,'RESTARTARM');z('RTS',0x39);label('RSPRESS');d('TST',0x0d,'RESTARTARM');br('BEQ',0x27,'RSEND');ext('JMP',0x7e,'START');label('RSEND');z('RTS',0x39)
+# Damage: collision with alien hull bounding boxes, not terrain/exhaust.
+label('DAMAGE');d('TST',0x0d,'DEATH');br('BNE',0x26,'DMEND');d('TST',0x0d,'SHOTCOOL');br('BEQ',0x27,'DMGO');d('DEC',0x0a,'SHOTCOOL');z('RTS',0x39);label('DMGO');immw('LDX',0x8e,'ECONTEXT0');i('LDB',0xc6,15);label('DMLOOP');emit('PSHS B,X',0x34,0x14);idx('LDA 3,X',0xa6,3);br('BNE',0x26,'DMNEXT');idx('LDA 2,X',0xa6,2);d('SUBA',0x90,'YP');i('ADDA',0x8b,6);i('CMPA',0x81,12);br('BHS',0x24,'DMNEXT');idx('LDD ,X',0xec,0x84);minus('CAM');wrap();z('NEGA',0x40) if False else None;st('MDX');z('CLRA',0x4f);d('LDB',0xd6,'XP');minus('MDX');add(15);wrap();cmp(24);br('BHS',0x24,'DMNEXT');emit('PULS B,X',0x35,0x14);ext('JMP',0x7e,'PLAYERHIT');label('DMNEXT');emit('PULS B,X',0x35,0x14);emit('LEAX 16,X',0x30,0x88,16);z('DECB',0x5a);br('BNE',0x26,'DMLOOP');label('DMEND');z('RTS',0x39)
+label('PLAYERHIT');d('TST',0x0d,'DEATH');br('BNE',0x26,'PHEND');d('TST',0x0d,'SHOTCOOL');br('BNE',0x26,'PHEND');d('DEC',0x0a,'LIVES');call('LIFEHUD');player(7);st('PBX');d('LDA',0x96,'YP');i('ADDA',0x8b,3);d('STA',0x97,'PBY');i('LDA',0x86,1);d('STA',0x97,'DEATH');
+for n in ['VEL','FRAC','LASACTIVE']:d('CLR',0x0f,n)
+d('LDA',0x96,'CARRY');br('BEQ',0x27,'PHNOC');call('HLOSE');d('CLR',0x0f,'CARRY');label('PHNOC');d('TST',0x0d,'OLDVALID');br('BEQ',0x27,'PHEND');d('LDX',0x9e,'OLD');i('LDA',0x86,0x20);call('FILL8');d('CLR',0x0f,'OLDVALID');i('LDA',0x86,255);d('STA',0x97,'LASTCAM');label('PHEND');z('RTS',0x39)
+# Two offset copies of the shared burst, giving the ship a broader debris field.
+label('PLAYERBURST');d('LDA',0x96,'DEATH');i('CMPA',0x81,2);br('BLO',0x25,'PBEND');i('CMPA',0x81,31);br('BHS',0x24,'PBEND');z('LSRA',0x44);z('INCA',0x4c);i('CMPA',0x81,16);br('BHS',0x24,'PBEND');d('STA',0x97,'BAGE');ld('PBX');add(-7);wrap();st('BXWORLD');d('LDA',0x96,'PBY');d('STA',0x97,'BYCENTER');call('BXDRAW');ld('PBX');add(7);wrap();st('BXWORLD');d('LDA',0x96,'PBY');d('STA',0x97,'BYCENTER');call('BXDRAW');label('PBEND');z('RTS',0x39)
+# 4 projectile slots: X word, Y, signed DX/DY, TTL; updated independent of shooter.
+data('SHOTS',[0]*24)
+label('SHOTCLEAR');immw('LDX',0x8e,'SHOTS');i('LDB',0xc6,24);z('CLRA',0x4f);label('SCL');idx('STA ,X+',0xa7,0x80);z('DECB',0x5a);br('BNE',0x26,'SCL');z('RTS',0x39)
+label('SHOTPTR');d('LDB',0xd6,'SHOTIDX');i('LDA',0x86,6);z('MUL',0x3d);immw('LDX',0x8e,'SHOTS');z('ABX',0x3a);z('RTS',0x39)
+label('SHOTSTEP');d('CLR',0x0f,'SHOTIDX');label('SSLOOP');call('SHOTPTR');idx('LDA 5,X',0xa6,5);br('BEQ',0x27,'SSNEXT');z('DECA',0x4a);idx('STA 5,X',0xa7,5);br('BEQ',0x27,'SSNEXT');idx('LDA 3,X',0xa6,3);signextend_a();idx('ADDD ,X',0xe3,0x84);wrap();idx('STD ,X',0xed,0x84);idx('LDA 2,X',0xa6,2);idx('ADDA 4,X',0xab,4);i('CMPA',0x81,32);br('BLO',0x25,'SSEXPIRE');i('CMPA',0x81,254);br('BHS',0x24,'SSEXPIRE');idx('STA 2,X',0xa7,2);d('SUBA',0x90,'YP');i('CMPA',0x81,6);br('BHS',0x24,'SSNEXT');idx('LDD ,X',0xec,0x84);minus('CAM');wrap();st('MDX');z('CLRA',0x4f);d('LDB',0xd6,'XP');minus('MDX');add(14);wrap();cmp(15);br('BHS',0x24,'SSNEXT');call('PLAYERHIT');call('SHOTPTR');label('SSEXPIRE');z('CLRA',0x4f);idx('STA 5,X',0xa7,5);label('SSNEXT');d('INC',0x0c,'SHOTIDX');d('LDA',0x96,'SHOTIDX');i('CMPA',0x81,4);br('BLO',0x25,'SSLOOP');call('SHOTFIRE');z('RTS',0x39)
+# Fire from rotating eligible enemies, at most once per 8 updates.
+label('SHOTFIRE');d('TST',0x0d,'DEATH');br('BNE',0x26,'SFEND');d('LDA',0x96,'PHASE');i('ANDA',0x84,7);br('BNE',0x26,'SFEND');d('LDA',0x96,'FIREIDX');d('STA',0x97,'EINDEX');d('INC',0x0c,'FIREIDX');d('LDA',0x96,'FIREIDX');i('CMPA',0x81,15);br('BLO',0x25,'SFINDEX');d('CLR',0x0f,'FIREIDX');label('SFINDEX');call('ECTXPTR');idx('LDA 3,X',0xa6,3);br('BNE',0x26,'SFEND');idx('LDD ,X',0xec,0x84);add(4);wrap();st('SHOTX');minus('CAM');wrap();cmp(256);br('BHS',0x24,'SFEND');z('CLRA',0x4f);d('LDB',0xd6,'XP');plus('CAM');add(7);minus('SHOTX');wrap();i('BITA',0x85,4);br('BEQ',0x27,'SFR');i('LDA',0x86,0xfd);br('BRA',0x20,'SFDX');label('SFR');i('LDA',0x86,3);label('SFDX');d('STA',0x97,'SHOTDX');idx('LDA 2,X',0xa6,2);i('ADDA',0x8b,3);d('STA',0x97,'SHOTY');d('CMPA',0x91,'YP');br('BLO',0x25,'SFDOWN');i('LDA',0x86,0xfe);br('BRA',0x20,'SFDY');label('SFDOWN');i('LDA',0x86,2);label('SFDY');d('STA',0x97,'SHOTDY');d('CLR',0x0f,'SHOTIDX');label('SFSLOT');call('SHOTPTR');idx('LDA 5,X',0xa6,5);br('BEQ',0x27,'SFMAKE');d('INC',0x0c,'SHOTIDX');d('LDA',0x96,'SHOTIDX');i('CMPA',0x81,4);br('BLO',0x25,'SFSLOT');z('RTS',0x39);label('SFMAKE');ld('SHOTX');idx('STD ,X',0xed,0x84)
+for n,off in [('SHOTY',2),('SHOTDX',3),('SHOTDY',4)]:d('LDA',0x96,n);idx(f'STA {off},X',0xa7,off)
+i('LDA',0x86,48);idx('STA 5,X',0xa7,5);label('SFEND');z('RTS',0x39)
+label('SHOTDRAW');d('CLR',0x0f,'SHOTIDX');label('SDLOOP');call('SHOTPTR');idx('LDA 5,X',0xa6,5);br('BEQ',0x27,'SDNEXT');idx('LDD ,X',0xec,0x84);minus('CAM');wrap();cmp(256);br('BHS',0x24,'SDNEXT');d('STB',0xd7,'BXX');idx('LDA 2,X',0xa6,2);d('STA',0x97,'BYY');call('BXPIX');label('SDNEXT');d('INC',0x0c,'SHOTIDX');d('LDA',0x96,'SHOTIDX');i('CMPA',0x81,4);br('BLO',0x25,'SDLOOP');z('RTS',0x39)
+# After all 15 dead and effects/falls complete, start next finite wave. Preserve humans and lives.
+label('WAVECHECK');d('TST',0x0d,'LIVES');br('BEQ',0x27,'WCEND');immw('LDX',0x8e,'ECONTEXT0');i('LDB',0xc6,15);label('WCLOOP');idx('LDA 3,X',0xa6,3);i('CMPA',0x81,255);br('BNE',0x26,'WCEND');idx('LDA 7,X',0xa6,7);br('BNE',0x26,'WCEND');idx('LDA 11,X',0xa6,11);br('BNE',0x26,'WCEND');emit('LEAX 16,X',0x30,0x88,16);z('DECB',0x5a);br('BNE',0x26,'WCLOOP');d('INC',0x0c,'WAVETIME');d('LDA',0x96,'WAVETIME');i('CMPA',0x81,64);br('BLO',0x25,'WCEND');d('CLR',0x0f,'WAVETIME');d('INC',0x0c,'WAVE');call('ENEMYINIT');call('SHOTCLEAR');label('WCEND');z('RTS',0x39)
+
+lander_rows=['001111100','011010110','011010110','001111100','001010100','010010010','100010001']
+lander_art=[int(r,2)<<7 for r in lander_rows]
+data('EART',b''.join((v>>shift).to_bytes(2,'big') for shift in range(8) for v in lander_art))
+mutant_rows=['001111100','011000110','011000110','001111100','001010100','010010010','100010001']
+mutant_art=[int(r,2)<<7 for r in mutant_rows]
+data('MART',b''.join((v>>shift).to_bytes(2,'big') for shift in range(8) for v in mutant_art))
+burst_frames=[]
+for spacing in [2,3,4,5,7,9,11,13,15,17,19,21,23,25,27]:
+ pts=[((x//2-2)*spacing+x%2,(y//2-1)*spacing+y%2) for y,row in enumerate(lander_rows) for x,p in enumerate(row) if p=='1']
+ assert len(pts)==29
+ assert max(len({((x+a)%256//8,(y+b)//16) for x,y in pts}) for a in range(8) for b in range(16))<=21
+ burst_frames.append(pts)
+data('BXFRAMES',[v&255 for pts in burst_frames for p in pts for v in p])
+label('DELAY');emit('LDY #$0200',0x10,0x8e,2,0);label('WAIT');idx('LEAY -1,Y',0x31,0x3f);br('BNE',0x26,'WAIT');z('RTS',0x39)
+# user supplied pixel silhouette, cropped to 15x6, points left.
+hull=[{11,12},{10,11,12,13},{9,10,11,12,13,14},set(range(3,14)),set(range(15)),set(range(7,13))]
+# check original bounds: y2 x14..17 -> x10..13, y3 x13..18 -> x9..14, y4 x7..17 -> x3..13.
+# Exhaust is a temporary 5-row-high pattern, extends up to 9 pixels to right of left hull.
+idle=[['100','110','101','110','100'],['010','100','111','100','010'],['100','101','110','101','100'],['010','110','100','110','010']]
+thrust=[['110010000','101101000','111011011','101100100','110010000'],['101100000','111010100','110101101','101011000','100100000'],['110000000','101101010','111010101','110110000','101010000'],['101010000','110101000','111101011','101100100','110000000']]
+def pack(rows,rev=False):
+ return bytes(v for row in rows for v in sum(1<<(23-(23-x if rev else x)) for x in row).to_bytes(3,'big'))
+data('HULL_L',pack(hull));data('HULL_R',pack(hull,True))
+for rev,suff in [(False,'L'),(True,'R')]:
+ for name,frames in [('IDLE',idle),('THRUST',thrust)]:
+  out=b''.join(pack([set()]+[{15+x for x,p in enumerate(r) if p=='1'} for r in frame],rev) for frame in frames)
+  assert len(out)==72;data(name+'_'+suff,out)
+# Terrain atlas: all pixel alignments of a periodic 128-pixel landscape.
+heights=[]; height=250
+for count,slope in [(24,-1),(4,0),(12,1),(8,-1),(20,1),(8,0),(16,-1),(16,1),(20,0)]:
+ for _ in range(count):heights.append(height);height+=slope
+assert len(heights)==128 and height==250
+atlas={bytes(16):0x20}; maps=[]
+for row in [14,15]:
+ codes=[]
+ for x in range(128):
+  glyph=bytes(sum(128>>i for i in range(8) if heights[(x+i)%128]==y) for y in range(row*16,row*16+16))
+  if glyph not in atlas:atlas[glyph]=0x20+len(atlas)
+  codes.append(atlas[glyph])
+ maps.append(codes)
+assert len(atlas)==88 and max(atlas.values())==0x77
+for r,codes in enumerate(maps):data('TERRMAP'+str(r),codes)
+import random
+rngworld=random.Random(6809);world=[]
+while len(world)<1900:world+=rngworld.choice([heights[:68],heights[76:108]])+[250]*rngworld.randrange(12,65)
+world=(world+[250]*2048)[:2048]
+lookup={tuple((heights*2)[i:i+15]):i for i in range(128)}
+blocks=[lookup[tuple((world*2)[i:i+15])] for i in range(0,2048,8)]
+data('WORLDBLOCKS',blocks+blocks[:32])
+# Verify all 2048 camera positions, 32 columns, both rows against the world height map.
+for cam in range(2048):
+ for col in range(32):
+  start=(cam+8*col)&2047;phase=(blocks[start//8]+(start&7))&127
+  assert tuple((world*2)[start:start+8])==tuple((heights*2)[phase:phase+8])
+print('2048 world camera positions x 32 columns: terrain reference and seam pass')
+# Store pre-inverted full scanlines to speed up the transient upload.
+data('TERRGLYPHS',bytes(v^255 for glyph,code in atlas.items() if code!=0x20 for v in glyph))
+data('TVMAP',[0]*128);data('TRMAP',[0]*128);data('TNEED',[0]*128)
+data('TGRID0',[0]*32);data('TGRID1',[0]*32);label('TGRID2');labels['TGRIDDELTA']=0xbfc0-labels['TGRID0'];data('TSCREEN',[0]*64);label('TSCREENEND')
+radbase=bytearray(256)
+for xx in range(128):
+ yy=12+(sum(world[xx*16:xx*16+16])//16-224)//8
+ yy=min(14,max(11,yy));radbase[xx//8*16+yy]|=128>>(xx%8)
+data('RADBASE',radbase);data('RADBUF',[0]*256);data('RADOLD',[0]*256)
+
+# Host reference: reconstruct all 128 full views, pixel-for-pixel.
+reverse={c:g for g,c in atlas.items()}
+for cam in range(128):
+ for col in range(32):
+  for r in range(2):
+   glyph=reverse[maps[r][(cam+8*col)%128]]
+   for sy,bits in enumerate(glyph):
+    for px in range(8):assert bool(bits&(128>>px))==(heights[(cam+8*col+px)%128]==224+16*r+sy)
+data('SHIPSHADOW',[0]*192);label('SHIPSHADOWEND');label('BUFFER');emit('RMB 128',*([0]*128))
+# RMB raw assembler may not emit trailing zeros; use explicit bytes instead.
+listing[-1]='        FCB '+','.join(['0']*128)
+for off in (0,1,64,65):labels['EBUF'+str(off)]=labels['BUFFER']+off
+labels['LASOLDLO']=labels['LASOLD']+1
+for at,n,size,relative in fix:
+ v=labels[n]
+ if relative:
+  v-=BASE+at+1;assert -128<=v<=127,(n,v)
+ elif size==1:assert v>>8==0x50,(n,hex(v))
+ b[at:at+size]=(v&((1<<(8*size))-1)).to_bytes(size,'big')
+assert BASE+len(b)<=0xbd00,hex(BASE+len(b))
+(P/'defender_v016.bin').write_bytes(b)
+(P/'defender_v016.asm').write_text('; Defender graphics test V0.16; direct Pegasus hardware, based on supplied SI source.\n        ORG $5000\n        SETDP $50\n'+'\n'.join(listing)+'\nTGRIDDELTA EQU $BFC0-TGRID0\n        END START\n')
+# Reference geometry checks: all alignments, direction, states and phases; bounds of screen footprints.
+for face in [0,1]:
+ for frames in [idle,thrust]:
+  for frame in frames:
+   rows=[hull[0]]+[hull[y+1]|{15+x for x,p in enumerate(r) if p=='1'} for y,r in enumerate(frame)]
+   for xs in range(8):
+    for ys in range(16):
+     buf=bytearray(128)
+     for yy,row in enumerate(rows):
+      row={23-x for x in row} if face else row
+      val=sum(1<<(31-x-xs) for x in row);buf[(yy+ys)*4:(yy+ys+1)*4]=val.to_bytes(4,'big')
+     reconstructed={(x,y) for y in range(32) for x in range(32) if buf[y*4+x//8]&(128>>(x%8))}
+     assert reconstructed=={((23-x if face else x)+xs,y+ys) for y,row in enumerate(rows) for x in row}
+for x in range(80,161):
+ for y in range(16,251):
+  for face in (0,1):
+   col=(x-9*face)//8; row=y//16
+   assert 0<=col<=27 and 1<=row<=15 and 0xbe00+min(row+1,15)*32+col+3<0xc000
+print(f'{len(b)} bytes, ${BASE:04X}-${BASE+len(b)-1:04X}; 2048 geometry cases pass; screen footprint bounds pass')
+print('Labels:',labels)
+
+# Destination pointer traversal and mapped PCG write addresses, all allowed positions.
+for x in range(80,161):
+ for y in range(16,251):
+  for face in (0,1):
+   base=0xbe00+(y//16)*32+(x-9*face)//8
+   cell=base; buf=0
+   for code in range(1,5 if y//16==15 else 9):
+    off=((code-1)//4)*32+(code-1)%4
+    assert cell==base+off and 0xbe00<=cell<0xc000
+    assert 0xe200<=cell+0x2400<0xe400
+    assert buf==((code-1)//4)*64+(code-1)%4
+    assert buf+15*4<128
+    cell+=1+(28 if code==4 else 0)
+    buf+=1+(60 if code==4 else 0)
+print('38,070 position/direction cases: all eight upload destinations and buffer indices pass')
+# Verify signed fixed-point camera arithmetic across every valid state.
+for v in range(-16,17):
+ for f in range(4):
+  for cam in range(256):
+   total=(v+f)&255; signed=total if total<128 else total-256
+   newcam=(cam+(signed>>2))&255; newfrac=total&3
+   assert (newcam*4+newfrac)%1024==(cam*4+f+v)%1024
+print('Original fractional camera arithmetic reference passes')
+
+# Verify keyboard scan constants against MAME Pegasus matrix (active low,
+# low nibble shifted to PB4..7 when control bit 3 is set).
+key_matrix={'K':(1,0x40),'L':(0,0x40),'Q':(5,0x02),'A':(6,0x02),'SPACE':(6,0x10)}
+scan=[(0xfd,2,0x40,17),(0xfe,2,0x40,18),(0xdf,0x0a,0x20,4),(0xbf,0x0a,0x20,8),(0xbf,2,0x10,32)]
+import itertools
+for flags in itertools.product([0,1],repeat=5):
+ ports=[255]*8;expected=0
+ for (row,mask),flag,(_,_,_,bit) in zip(key_matrix.values(),flags,scan):
+  if flag:ports[row]&=~mask;expected|=bit
+ result=0
+ for pa,pb,mask,bit in scan:
+  read=255
+  for row in range(8):
+   if not pa&(1<<row):read&=ports[row]
+  if pb&8:read=(read<<4)&255
+  if not read&mask:result|=bit
+ assert expected==result
+print('32 keyboard combinations pass against MAME matrix model')
+# Simulate the screen/PCG overlay lifecycle, including terrain restoration,
+# stationary animation, reversals, bottom row clipping, and laser overlap.
+import random
+rng=random.Random(6809);screen=[0x20]*512;glyphs=dict(reverse);old=None;oldlaser=None;lastcam=None
+def terrain(cam):
+ return [0x20]*448+[maps[r][(cam+8*c)%128] for r in range(2) for c in range(32)]
+def footprint(x,y,face):
+ base=(y//16)*32+(x-9*face)//8
+ return [base+r*32+c for r in range(min(2,16-y//16)) for c in range(4)]
+for t in range(5000):
+ x=rng.randrange(80,161);y=rng.choice([rng.randrange(16,251),207,208,223,224,239,240,250]);face=rng.randrange(2);cam=rng.randrange(128) if t%3==0 else (lastcam if lastcam is not None else 0)
+ if t%5==0 and old is not None:x,y,face=lastpos
+ cells=footprint(x,y,face);base=cells[0];bg=terrain(cam)
+ if oldlaser is not None:
+  for cell in oldlaser:screen[cell]=0x20
+  if oldlaser[0]>=448:lastcam=None
+ if old is not None:
+  if old[0]>=416:lastcam=None
+  if old[0]!=base:
+   for cell in old:screen[cell]=0x20
+ screen[448:]=bg[448:];lastcam=cam
+ # Arbitrary raster bytes exercise bitwise OR and restoration independently
+ # of the already exhaustively checked hull geometry.
+ expected=[reverse[c] for c in bg]
+ for code,cell in enumerate(cells,1):
+  raster=bytes(rng.randrange(256) for _ in range(16));existing=screen[cell]
+  glyphs[code]=bytes(a|b for a,b in zip(raster,reverse[existing])) if 0x21<=existing<=0x77 else raster
+  expected[cell]=bytes(a|b for a,b in zip(raster,expected[cell]));screen[cell]=code
+ laser=None
+ if t%3:
+  ly=rng.randrange(20,255);lc=rng.randrange(29);laser=[(ly//16)*32+lc+c for c in range(4)]
+  for code,cell in enumerate(laser,9):
+   if screen[cell]<9:continue
+   raster=bytes(255 if r==ly%16 else 0 for r in range(16));existing=screen[cell]
+   glyphs[code]=bytes(a|b for a,b in zip(raster,reverse[existing])) if 0x21<=existing<=0x77 else raster
+   expected[cell]=bytes(a|b for a,b in zip(raster,expected[cell]));screen[cell]=code
+ assert all(glyphs[c]==e for c,e in zip(screen,expected)),(t,x,y,face,cam)
+ old=cells;oldlaser=laser;lastpos=(x,y,face)
+for x in range(80,161):
+ for face in range(2):
+  col=(x+14)//8+1 if face else x//8-4
+  assert 0<=col<=28
+  while 0<=col<=28:
+   assert col+3<32
+   col+=2 if face else -2
+print('5,000 sequential terrain/ship/laser overlay reference frames pass; laser column bounds pass')

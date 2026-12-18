@@ -1,0 +1,9 @@
+Interpreter mean instructions/update, last 24 of 32 updates:
+                     V0.17a  V0.17b
+Idle                    5956    7115
+Thrust                  8573    9766
+Thrust/fire            10022   10514
+Vertical                6027    7134
+Crowded/fire           11885   12314
+Complete builds with different enemies, not an isolated laser comparison.
+Actual game speed not measured.

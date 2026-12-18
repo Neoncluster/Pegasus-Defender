@@ -1,0 +1,5 @@
+Distant assigned targets do not steer patrol; both directions and seam: PASS
+Approach from either side, precise alignment, descent, pickup and mutation: PASS
+High-altitude arrivals cruise before abduction: PASS
+Three groups of five: updates 0, 96, 192; killed enemies remain dead; no premature next wave: PASS
+256 terrain altitude lookup entries: PASS

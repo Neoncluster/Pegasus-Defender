@@ -1,0 +1,8 @@
+15 enemies, ten independent targets, ten simultaneous abductions and mutations: PASS
+15 laser kills, no individual respawn, next wave after effects plus 131-update pause: PASS
+Hull collision, 30-update player explosion and respawn protection: PASS
+Moving enemy projectile hit and removal: PASS
+Aimed shot spawning and signed world-coordinate movement: PASS
+Third-life loss and SPACE restart: PASS
+Independent falls, mid-air rescue and ground delivery: PASS
+132 radar camera positions: exact revised terrain, fixed bracket, player and object marker projection: PASS

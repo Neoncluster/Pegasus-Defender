@@ -1,0 +1,14 @@
+Machine code: all 64 initial cache glyphs exactly match V0.04 terrain atlas.
+All 2,048 camera positions: actual terrain routine matches pixels including seam.
+182 integrated lander edge, visibility, seam and world-position frames pass.
+252 machine-code camera fixed-point cases pass.
+12 pickup checks pass, including rejecting false pickup in other world sectors.
+Offscreen abduction, ascent and mutation pass.
+Six mutant pursuit cases across world sectors and seam pass.
+12 laser cases and 60 explosion frames pass.
+Four full midair rescue/delivery paths pass.
+81 fall/explosion edge and offscreen frames pass.
+6,144 radar point projections: every world coordinate at three scanlines passes.
+Player ceiling y=32, mutation y=40, scanner/margin protection and clipped explosion pass.
+Radar/terrain slot separation and cache mapping invariants pass.
+Limited interpreter only; no scan IRQs or cycle timing, no MAME execution.

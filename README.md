@@ -1,6 +1,6 @@
 ﻿# Defender
 
-**Aamber Pegasus · 28 KB RAM · Motorola 6809 · FIRQ P15DK v1.22.1**
+**Aamber Pegasus · 28 KB RAM · Motorola 6809**
 
 Patrol the mountain range and defend the people below. Watch the radar for landers, intercept them before they carry a human off the top of the screen, and catch falling survivors. Later waves bring new types of alien into the fight.
 

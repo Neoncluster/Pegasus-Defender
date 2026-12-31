@@ -1,1 +1,0 @@
-240 all-18-enemy stress updates: lowest stack $BDEE, first byte after program $BA10, clearance 990 bytes, peak overlay 45, failed allocation requests 158. No unexpected final-frame pixels; missing pixels permitted if pool exhausted.

@@ -1,5 +1,0 @@
-40-pixel approved tapered laser in both directions, seven scanline positions: PASS
-128 Bomber render alignments: pixel-perfect PASS
-Bomber patrol, separate stationary mine slots, X/cross art, expiration and player collision: PASS
-Bomber destroyed by single laser; shared explosion activated: PASS
-Wave 1 no Bomber, wave 2 three staggered Bombers: PASS

@@ -1,1 +1,0 @@
-400 frames: identical gameplay state, all 15 enemy contexts, projectile records and displayed pixels vs V0.16a

@@ -1,2 +1,0 @@
-Maximum union of any two terrain views: 58 of 64 slots including blank.
-2,560 terrain transitions, 301616 individual PCG writes: no visible old terrain glyph overwritten; margin restored, final pixels match.

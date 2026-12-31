@@ -1,9 +1,0 @@
-Average instructions/update and PCG writes/update, final 24 of 32 updates:
-Scenario         V0.16e        V0.17
-idle             5938 / 46     5921 / 46
-thrust           8193 / 145    8533 / 181
-fire             8786 / 145    9126 / 181
-vertical         6008 / 56     5991 / 56
-crowded          10558 / 201   10942 / 242
-V0.16e values from its archived benchmark. V0.17 measured with the same script.
-Instruction counts, not elapsed time or CPU cycles; no real video timing.

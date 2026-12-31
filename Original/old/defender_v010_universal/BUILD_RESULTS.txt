@@ -1,5 +1,0 @@
-5043 bytes, $9000-$A3B2; 2048 geometry cases pass; screen footprint bounds pass
-38,070 position/direction cases: all eight upload destinations and buffer indices pass
-33,792 signed camera arithmetic cases pass; 128 terrain views pass
-32 keyboard combinations pass against MAME matrix model
-5,000 sequential terrain/ship/laser overlay reference frames pass; laser column bounds pass

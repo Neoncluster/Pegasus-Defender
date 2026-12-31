@@ -1,1 +1,0 @@
-96 crowded/reversal updates: no top-right writes; new terrain and overlay glyphs have no other screen references: {'terrain': 6320, 'sprite': 16381, 'corner': 0}

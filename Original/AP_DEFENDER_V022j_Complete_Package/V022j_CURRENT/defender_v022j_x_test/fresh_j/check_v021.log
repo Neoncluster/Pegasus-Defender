@@ -1,4 +1,0 @@
-Exact title pixels, held FIRE rejected, release/press starts game: PASS
-11 complete game-over/restart sessions, ranking, ties, zero, six digits, persistence, pixel layout: PASS
-Four white flashes, final empty terrain, stack safety, gameplay rendering: PASS
-Binary end 0xb98a exclusive, remaining 566 bytes

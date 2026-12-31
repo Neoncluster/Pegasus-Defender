@@ -1,5 +1,0 @@
-64 actual keyboard combinations including M: PASS
-Full 256x256 white flash, exact screen and PCG restoration; stack low water 0xbbfd : PASS
-Visible enemy/explosion selection, edge clipping, off-screen enemies and pending arrivals retained, abducted human released, hazards removed, independent laser, three bombs and hold/release: PASS
-18 simultaneous explosions through all 15 animation ages, no unexpected pixels or stack collision; peak object UDGs 47 failed requests 1535 low stack 0xbbfb : PASS
-Radar forced to refresh on activation outside its ordinary 4-update cadence: PASS

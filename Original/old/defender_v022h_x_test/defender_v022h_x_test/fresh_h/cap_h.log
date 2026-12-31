@@ -1,4 +1,0 @@
-normal Counter({'max': 11, 'missframes': 0})
-crowded Counter({'max': 49, 'missframes': 1, 'terrain exhausted': 1})
-lowflight Counter({'max': 11, 'missframes': 0})
-explosions Counter({'terrain exhausted': 3180, 'max': 53, 'missframes': 13})
